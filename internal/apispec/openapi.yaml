@@ -35,6 +35,8 @@ tags:
   - name: users
   - name: admin
   - name: reports
+  - name: people
+  - name: org-units
 
 paths:
   /meta:
@@ -441,6 +443,167 @@ paths:
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
 
+  /people:
+    get:
+      tags: [people]
+      operationId: listPeople
+      summary: The staff directory
+      description: >-
+        Everyone's directory fields. HR sees former staff too (status
+        former); others see current and upcoming people only.
+      x-tootithr-ticket: PE-01
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PersonList" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+    post:
+      tags: [people]
+      operationId: createPerson
+      summary: Add a person to the register (HR)
+      x-tootithr-ticket: PE-01
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/PersonInput" }
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Person" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409": { $ref: "#/components/responses/Conflict" }
+  /people/me:
+    get:
+      tags: [people]
+      operationId: getMyPerson
+      summary: The signed-in user's own record, with every field
+      x-tootithr-ticket: PE-01
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Person" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /people/{personId}:
+    parameters:
+      - $ref: "#/components/parameters/PersonId"
+    get:
+      tags: [people]
+      operationId: getPerson
+      summary: A person, with the fields the caller may see
+      x-tootithr-ticket: PE-01
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Person" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    patch:
+      tags: [people]
+      operationId: updatePerson
+      summary: Change a person
+      description: >-
+        HR changes every field. A person changes their own contact details
+        (workPhone, emergencyContact and the private fields except
+        personalNumber and birthDate); other fields answer 400.
+      x-tootithr-ticket: PE-01
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/PersonInput" }
+      responses:
+        "200":
+          description: Changed
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Person" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+
+  /org-units:
+    get:
+      tags: [org-units]
+      operationId: listOrgUnits
+      summary: Every organisation unit, for the organisation tree
+      x-tootithr-ticket: PE-02
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/OrgUnitList" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+    post:
+      tags: [org-units]
+      operationId: createOrgUnit
+      summary: Add an organisation unit (HR)
+      x-tootithr-ticket: PE-02
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/OrgUnitInput" }
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/OrgUnit" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409": { $ref: "#/components/responses/Conflict" }
+  /org-units/{unitId}:
+    parameters:
+      - $ref: "#/components/parameters/UnitId"
+    patch:
+      tags: [org-units]
+      operationId: updateOrgUnit
+      summary: Rename or move an organisation unit, or change its head (HR)
+      x-tootithr-ticket: PE-02
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/OrgUnitInput" }
+      responses:
+        "200":
+          description: Changed
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/OrgUnit" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+    delete:
+      tags: [org-units]
+      operationId: deleteOrgUnit
+      summary: Remove an organisation unit without people or sub-units (HR)
+      x-tootithr-ticket: PE-02
+      responses:
+        "204": { description: Removed }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+
 components:
   securitySchemes:
     session:
@@ -451,6 +614,16 @@ components:
   parameters:
     UserId:
       name: userId
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+    PersonId:
+      name: personId
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+    UnitId:
+      name: unitId
       in: path
       required: true
       schema: { type: string, format: uuid }
@@ -788,3 +961,129 @@ components:
         title: { type: string }
         unit: { type: string }
         date: { type: string, format: date }
+    PersonList:
+      type: object
+      required: [people]
+      properties:
+        people:
+          type: array
+          items: { $ref: "#/components/schemas/Person" }
+    EmploymentType:
+      type: string
+      enum: [permanent, fixed_term, probation, hourly, consultant]
+      description: >-
+        permanent (tillsvidare), fixed_term (visstid), probation
+        (provanställning), hourly (timanställd) or consultant (konsult)
+    Person:
+      type: object
+      description: >-
+        A person in the register. The directory fields are always there.
+        employment is there for the person's managers, the person and HR;
+        private (sensitive fields) for the person and HR; hr for HR only.
+      required: [id, email, firstName, lastName, name, title, employmentType, orgUnitId, orgUnitName, managerId, managerName, workPhone, location, status, access]
+      properties:
+        id: { type: string, format: uuid }
+        email: { type: string, description: Work email }
+        firstName: { type: string }
+        lastName: { type: string }
+        name: { type: string, description: First and last name, or the email when both are empty }
+        title: { type: string }
+        employmentType: { $ref: "#/components/schemas/EmploymentType" }
+        orgUnitId: { type: [string, "null"], format: uuid }
+        orgUnitName: { type: string }
+        managerId: { type: [string, "null"], format: uuid }
+        managerName: { type: string }
+        workPhone: { type: string }
+        location: { type: string }
+        status:
+          type: string
+          enum: [current, upcoming, former]
+          description: upcoming before the start date, former after the end date
+        access:
+          type: string
+          enum: [directory, manager, self, hr]
+          description: What the caller may see and do with this person
+        employment: { $ref: "#/components/schemas/PersonEmployment" }
+        private: { $ref: "#/components/schemas/PersonPrivate" }
+        hr: { $ref: "#/components/schemas/PersonHR" }
+    PersonEmployment:
+      type: object
+      required: [employeeNumber, company, startDate, endDate, emergencyContact]
+      properties:
+        employeeNumber: { type: string }
+        company: { type: string, description: The consultant's company }
+        startDate: { type: [string, "null"], format: date }
+        endDate: { type: [string, "null"], format: date }
+        emergencyContact: { type: string, description: Name and phone number of someone to call }
+    PersonPrivate:
+      type: object
+      required: [personalNumber, birthDate, privateEmail, privatePhone, streetAddress, postalCode, city, bankAccount]
+      properties:
+        personalNumber: { type: string, description: YYYYMMDD-NNNN }
+        birthDate: { type: [string, "null"], format: date }
+        privateEmail: { type: string }
+        privatePhone: { type: string }
+        streetAddress: { type: string }
+        postalCode: { type: string }
+        city: { type: string }
+        bankAccount: { type: string }
+    PersonHR:
+      type: object
+      required: [notes, hasAccount]
+      properties:
+        notes: { type: string }
+        hasAccount: { type: boolean, description: The person has a user account that signs in }
+    PersonInput:
+      type: object
+      description: >-
+        A missing field is left as it is; an empty string clears it. A
+        personal identity number may be given with 10 or 12 digits; it is
+        stored as YYYYMMDD-NNNN and sets birthDate when that is not given.
+      properties:
+        email: { type: string, format: email }
+        firstName: { type: string }
+        lastName: { type: string }
+        title: { type: string }
+        employmentType: { $ref: "#/components/schemas/EmploymentType" }
+        orgUnitId: { type: string, description: A unit's id, or empty for none }
+        managerId: { type: string, description: A person's id, or empty for none }
+        startDate: { type: string, description: YYYY-MM-DD, or empty }
+        endDate: { type: string, description: YYYY-MM-DD, or empty }
+        workPhone: { type: string }
+        location: { type: string }
+        employeeNumber: { type: string }
+        company: { type: string }
+        emergencyContact: { type: string }
+        personalNumber: { type: string }
+        birthDate: { type: string, description: YYYY-MM-DD, or empty }
+        privateEmail: { type: string }
+        privatePhone: { type: string }
+        streetAddress: { type: string }
+        postalCode: { type: string }
+        city: { type: string }
+        bankAccount: { type: string }
+        hrNotes: { type: string }
+    OrgUnitList:
+      type: object
+      required: [units]
+      properties:
+        units:
+          type: array
+          items: { $ref: "#/components/schemas/OrgUnit" }
+    OrgUnit:
+      type: object
+      required: [id, name, parentId, headId, headName, peopleCount]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        parentId: { type: [string, "null"], format: uuid }
+        headId: { type: [string, "null"], format: uuid, description: The person who leads the unit }
+        headName: { type: string }
+        peopleCount: { type: integer, description: Current people in the unit itself, not its sub-units }
+    OrgUnitInput:
+      type: object
+      description: A missing field is left as it is; an empty parentId or headId clears it. name is required on create.
+      properties:
+        name: { type: string }
+        parentId: { type: string }
+        headId: { type: string }

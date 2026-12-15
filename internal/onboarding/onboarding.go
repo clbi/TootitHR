@@ -8,7 +8,7 @@
 // an email reminder when a task is due soon or late (reminders.go).
 //
 // Who may do what (docs/permissions.md):
-//   - HR staff and admins: everything.
+//   - HR staff: everything (admin alone is not HR).
 //   - Managers: see, start and change checklists of the persons below them
 //     in the reporting line, and tick any of their tasks.
 //   - The person: sees their own checklists and ticks tasks assigned to
@@ -272,7 +272,7 @@ type viewer struct {
 	inPeople bool
 }
 
-func (v viewer) hr() bool { return v.user.IsHr || v.user.IsAdmin }
+func (v viewer) hr() bool { return v.user.IsHr }
 
 func (v viewer) personID() uuid.NullUUID {
 	if !v.inPeople {

@@ -27,7 +27,7 @@ const (
 	// Self: the person themselves. Sees all their own data, sensitive
 	// fields included, and changes their own contact details.
 	Self
-	// HR: HR staff and admins. See and change everything.
+	// HR: HR staff. See and change everything. Admin alone is not HR.
 	HR
 )
 
@@ -59,10 +59,10 @@ func Me(ctx context.Context, db dbq.DBTX, u dbq.User) (person dbq.Person, ok boo
 	return p, true, nil
 }
 
-// Access returns what user u may do with the person personID. HR staff and
-// admins get HR without a lookup.
+// Access returns what user u may do with the person personID. HR staff get
+// HR without a lookup; admins are treated like everyone else.
 func Access(ctx context.Context, db dbq.DBTX, u dbq.User, personID uuid.UUID) (Level, error) {
-	if u.IsHr || u.IsAdmin {
+	if u.IsHr {
 		return HR, nil
 	}
 	me, ok, err := Me(ctx, db, u)

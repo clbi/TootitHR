@@ -97,7 +97,7 @@ func (s *service) scoped(w http.ResponseWriter, r *http.Request) (all []dbq.Repo
 		s.fail(w, r, err)
 		return nil, "", false
 	}
-	if p.User.IsHr || p.User.IsAdmin {
+	if p.User.IsHr {
 		return all, "company", true
 	}
 	me, found, err := people.Me(ctx, s.pool, p.User)

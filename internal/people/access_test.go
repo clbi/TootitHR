@@ -41,6 +41,8 @@ func TestAccess(t *testing.T) {
 		return u
 	}
 	adaUser, bossUser, ceoUser, hrUser := user("ADA@example.com", false), user("boss@example.com", false), user("ceo@example.com", false), user("hr@example.com", true)
+	adminUser := user("admin@example.com", false)
+	adminUser.IsAdmin = true
 
 	for _, c := range []struct {
 		name   string
@@ -54,6 +56,7 @@ func TestAccess(t *testing.T) {
 		{"manager", bossUser, ada.ID, people.Manager},
 		{"manager's manager", ceoUser, ada.ID, people.Manager},
 		{"hr", hrUser, ada.ID, people.HR},
+		{"admin is not HR", adminUser, ada.ID, people.Directory},
 	} {
 		got, err := people.Access(ctx, pool, c.u, c.person)
 		if err != nil || got != c.want {

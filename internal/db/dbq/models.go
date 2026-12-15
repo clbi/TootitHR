@@ -68,6 +68,32 @@ type BackupRun struct {
 	DeletedAt  *time.Time    `json:"deletedAt"`
 }
 
+type Checklist struct {
+	ID         uuid.UUID     `json:"id"`
+	PersonID   uuid.UUID     `json:"personId"`
+	TemplateID uuid.NullUUID `json:"templateId"`
+	Kind       string        `json:"kind"`
+	Name       string        `json:"name"`
+	AnchorDate pgtype.Date   `json:"anchorDate"`
+	CreatedBy  uuid.NullUUID `json:"createdBy"`
+	CreatedAt  time.Time     `json:"createdAt"`
+	UpdatedAt  time.Time     `json:"updatedAt"`
+}
+
+type ChecklistTask struct {
+	ID               uuid.UUID     `json:"id"`
+	ChecklistID      uuid.UUID     `json:"checklistId"`
+	Position         int32         `json:"position"`
+	Title            string        `json:"title"`
+	Description      string        `json:"description"`
+	AssigneeRole     string        `json:"assigneeRole"`
+	AssigneePersonID uuid.NullUUID `json:"assigneePersonId"`
+	DueDate          pgtype.Date   `json:"dueDate"`
+	DoneAt           *time.Time    `json:"doneAt"`
+	DoneBy           uuid.NullUUID `json:"doneBy"`
+	RemindedOn       pgtype.Date   `json:"remindedOn"`
+}
+
 type Document struct {
 	ID          uuid.UUID     `json:"id"`
 	PersonID    uuid.UUID     `json:"personId"`
@@ -112,6 +138,26 @@ type OidcState struct {
 	Verifier   string    `json:"verifier"`
 	RedirectTo string    `json:"redirectTo"`
 	ExpiresAt  time.Time `json:"expiresAt"`
+}
+
+type OnboardingTemplate struct {
+	ID          uuid.UUID `json:"id"`
+	Kind        string    `json:"kind"`
+	Name        string    `json:"name"`
+	Description string    `json:"description"`
+	CreatedAt   time.Time `json:"createdAt"`
+	UpdatedAt   time.Time `json:"updatedAt"`
+}
+
+type OnboardingTemplateTask struct {
+	ID               uuid.UUID     `json:"id"`
+	TemplateID       uuid.UUID     `json:"templateId"`
+	Position         int32         `json:"position"`
+	Title            string        `json:"title"`
+	Description      string        `json:"description"`
+	AssigneeRole     string        `json:"assigneeRole"`
+	AssigneePersonID uuid.NullUUID `json:"assigneePersonId"`
+	OffsetDays       int32         `json:"offsetDays"`
 }
 
 type OrgUnit struct {

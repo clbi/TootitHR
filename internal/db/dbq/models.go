@@ -65,6 +65,14 @@ type OidcState struct {
 	ExpiresAt  time.Time `json:"expiresAt"`
 }
 
+type OrgUnit struct {
+	ID        uuid.UUID     `json:"id"`
+	Name      string        `json:"name"`
+	ParentID  uuid.NullUUID `json:"parentId"`
+	CreatedAt time.Time     `json:"createdAt"`
+	UpdatedAt time.Time     `json:"updatedAt"`
+}
+
 type PasswordToken struct {
 	TokenHash []byte        `json:"tokenHash"`
 	UserID    uuid.UUID     `json:"userId"`
@@ -72,6 +80,22 @@ type PasswordToken struct {
 	CreatedBy uuid.NullUUID `json:"createdBy"`
 	CreatedAt time.Time     `json:"createdAt"`
 	ExpiresAt time.Time     `json:"expiresAt"`
+}
+
+type Person struct {
+	ID             uuid.UUID     `json:"id"`
+	UserID         uuid.NullUUID `json:"userId"`
+	Email          string        `json:"email"`
+	FirstName      string        `json:"firstName"`
+	LastName       string        `json:"lastName"`
+	Title          string        `json:"title"`
+	EmploymentType string        `json:"employmentType"`
+	OrgUnitID      uuid.NullUUID `json:"orgUnitId"`
+	ManagerID      uuid.NullUUID `json:"managerId"`
+	StartDate      pgtype.Date   `json:"startDate"`
+	EndDate        pgtype.Date   `json:"endDate"`
+	CreatedAt      time.Time     `json:"createdAt"`
+	UpdatedAt      time.Time     `json:"updatedAt"`
 }
 
 type Session struct {

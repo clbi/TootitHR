@@ -44,12 +44,18 @@ möts bara i några listfiler där konflikter är triviala:
 | 4 Dokument och samtal | Dokument per person (i Postgres), medarbetar- och lönesamtal, mål | `internal/documents`, `internal/reviews` | `web/src/documents`, `web/src/reviews` | 00400–00499 |
 | 5 Rapporter | Statistik, frånvarorapport, export (CSV/Excel), startsidans kort | `internal/reports` | `web/src/reports` | 00500–00599 |
 
-Spår 2–5 behöver personregistret (spår 1). För att de ska kunna börja
-samtidigt levererar spår 1 först, i en egen liten PR, tabellen `people`
-med `id`, `user_id`, `email`, `first_name`, `last_name`, `manager_id`,
-`org_unit_id`, `employment_type`, `start_date`, `end_date` och Go-funktionen
-`people.Access` (vem får se och ändra en person). Övriga spår bygger mot
-den och lägger inte till egna persontabeller.
+Spår 2–5 behöver personregistret. Kärnan finns redan i plattformen så att
+alla spår kan börja samtidigt: tabellerna `people` och `org_units`
+(migrering `00100_people.sql`) och paketet `internal/people` med
+`people.Me` (vilken person en inloggad användare är) och `people.Access`
+(vad användaren får se och göra med en person: `Directory`, `Manager`,
+`Self` eller `HR`). Spår 1 bygger vidare på dem (fler kolumner i egna
+migreringar, API och gränssnitt). Övriga spår refererar `people(id)` och
+använder `people.Access`, och lägger inte till egna persontabeller.
+
+Genererad kod (`internal/db/dbq`, `web/src/api/schema.gen.ts`) kan ge
+konflikter när flera spår mergas. Lös dem genom att köra `make sqlc`
+respektive `npm run gen:api` igen efter merge av `main`.
 
 ## Regler för varje spår
 

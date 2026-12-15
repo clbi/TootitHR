@@ -39,6 +39,7 @@ tags:
   - name: people
   - name: org-units
   - name: documents
+  - name: reviews
   - name: onboarding
 
 paths:
@@ -1306,6 +1307,211 @@ paths:
                 items: { $ref: "#/components/schemas/MyChecklistTask" }
         "401": { $ref: "#/components/responses/Unauthorized" }
 
+  /reviews:
+    get:
+      tags: [reviews]
+      operationId: listReviews
+      summary: Reviews the caller may see, latest first
+      description: |
+        HR sees every review; others see their own and those of their
+        reports. With `personId`, one person's reviews (404 for a person the
+        caller may not see).
+      x-tootithr-ticket: R-01
+      parameters:
+        - name: personId
+          in: query
+          schema: { type: string, format: uuid }
+        - name: status
+          in: query
+          schema: { $ref: "#/components/schemas/ReviewStatus" }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [reviews]
+                properties:
+                  reviews:
+                    type: array
+                    items: { $ref: "#/components/schemas/ReviewSummary" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    post:
+      tags: [reviews]
+      operationId: createReview
+      summary: Plan a review (managers and HR)
+      description: |
+        A manager holds the reviews they plan. HR may name the holder; it
+        defaults to the person's manager.
+      x-tootithr-ticket: R-01
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CreateReviewRequest" }
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Review" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /reviews/people:
+    get:
+      tags: [reviews]
+      operationId: listReviewPeople
+      summary: Persons the caller can plan reviews for
+      description: The caller's reports; everyone for HR.
+      x-tootithr-ticket: R-01
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [people]
+                properties:
+                  people:
+                    type: array
+                    items: { $ref: "#/components/schemas/PersonRef" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+
+  /reviews/{reviewId}:
+    parameters:
+      - name: reviewId
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+    get:
+      tags: [reviews]
+      operationId: getReview
+      summary: A review with its notes and the person's goals
+      x-tootithr-ticket: R-01
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Review" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    patch:
+      tags: [reviews]
+      operationId: updateReview
+      summary: Change a review or write its notes
+      description: |
+        Managers and HR change kind, status, time and notes; HR also the
+        holder. The person writes `preparation` and nothing else. An empty
+        `scheduledAt` or `holderId` clears it.
+      x-tootithr-ticket: R-01
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/UpdateReviewRequest" }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Review" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    delete:
+      tags: [reviews]
+      operationId: deleteReview
+      summary: Delete a review (managers and HR); its goals stay
+      x-tootithr-ticket: R-01
+      responses:
+        "204": { description: Deleted }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /goals:
+    get:
+      tags: [reviews]
+      operationId: listGoals
+      summary: A person's goals, open ones first
+      description: Without `personId`, the caller's own goals.
+      x-tootithr-ticket: R-01
+      parameters:
+        - name: personId
+          in: query
+          schema: { type: string, format: uuid }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [goals]
+                properties:
+                  goals:
+                    type: array
+                    items: { $ref: "#/components/schemas/Goal" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    post:
+      tags: [reviews]
+      operationId: createGoal
+      summary: Add a goal for a person (the person, their managers or HR)
+      x-tootithr-ticket: R-01
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CreateGoalRequest" }
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Goal" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /goals/{goalId}:
+    parameters:
+      - name: goalId
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+    patch:
+      tags: [reviews]
+      operationId: updateGoal
+      summary: Change a goal or report progress
+      x-tootithr-ticket: R-01
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/UpdateGoalRequest" }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Goal" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    delete:
+      tags: [reviews]
+      operationId: deleteGoal
+      summary: Delete a goal
+      x-tootithr-ticket: R-01
+      responses:
+        "204": { description: Deleted }
+        "404": { $ref: "#/components/responses/NotFound" }
+
 components:
   securitySchemes:
     session:
@@ -2076,3 +2282,94 @@ components:
         description: { type: string }
         assigneeRole: { $ref: "#/components/schemas/AssigneeRole" }
         dueDate: { type: string, format: date }
+    ReviewKind:
+      type: string
+      enum: [development, salary, follow_up]
+      description: Development review (medarbetarsamtal), salary review (lönesamtal) or follow-up (uppföljning)
+    ReviewStatus:
+      type: string
+      enum: [planned, held, cancelled]
+    ReviewSummary:
+      type: object
+      required: [id, personId, personName, holderName, kind, status, goalCount, updatedAt]
+      properties:
+        id: { type: string, format: uuid }
+        personId: { type: string, format: uuid }
+        personName: { type: string }
+        holderId: { type: string, format: uuid }
+        holderName: { type: string }
+        kind: { $ref: "#/components/schemas/ReviewKind" }
+        status: { $ref: "#/components/schemas/ReviewStatus" }
+        scheduledAt: { type: string, format: date-time }
+        goalCount: { type: integer }
+        updatedAt: { type: string, format: date-time }
+    Review:
+      allOf:
+        - $ref: "#/components/schemas/ReviewSummary"
+        - type: object
+          required: [preparation, notes, canManage, canPrepare, goals]
+          properties:
+            preparation: { type: string, description: The person's own preparation }
+            notes: { type: string, description: Notes shared with the person }
+            managerNotes: { type: string, description: Notes for managers and HR; left out for the person }
+            canManage: { type: boolean, description: The caller changes the review and writes notes }
+            canPrepare: { type: boolean, description: The caller is the person and writes the preparation }
+            goals:
+              type: array
+              description: Goals set in this review and the person's other open goals
+              items: { $ref: "#/components/schemas/Goal" }
+    CreateReviewRequest:
+      type: object
+      additionalProperties: false
+      required: [personId]
+      properties:
+        personId: { type: string, format: uuid }
+        kind: { $ref: "#/components/schemas/ReviewKind" }
+        scheduledAt: { type: string, format: date-time }
+        holderId: { type: string, description: HR only; empty for nobody }
+    UpdateReviewRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        kind: { $ref: "#/components/schemas/ReviewKind" }
+        status: { $ref: "#/components/schemas/ReviewStatus" }
+        holderId: { type: string }
+        scheduledAt: { type: string, description: RFC 3339 date and time, or empty }
+        preparation: { type: string }
+        notes: { type: string }
+        managerNotes: { type: string }
+    GoalStatus:
+      type: string
+      enum: [open, done, dropped]
+    Goal:
+      type: object
+      required: [id, personId, title, description, status, progress, updatedAt]
+      properties:
+        id: { type: string, format: uuid }
+        personId: { type: string, format: uuid }
+        reviewId: { type: string, format: uuid }
+        title: { type: string }
+        description: { type: string }
+        dueDate: { type: string, format: date }
+        status: { $ref: "#/components/schemas/GoalStatus" }
+        progress: { type: string, description: The person's comment on how it goes }
+        updatedAt: { type: string, format: date-time }
+    CreateGoalRequest:
+      type: object
+      additionalProperties: false
+      required: [personId, title]
+      properties:
+        personId: { type: string, format: uuid }
+        reviewId: { type: string, format: uuid }
+        title: { type: string }
+        description: { type: string }
+        dueDate: { type: string, description: YYYY-MM-DD or empty }
+    UpdateGoalRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        title: { type: string }
+        description: { type: string }
+        dueDate: { type: string, description: YYYY-MM-DD or empty }
+        status: { $ref: "#/components/schemas/GoalStatus" }
+        progress: { type: string }

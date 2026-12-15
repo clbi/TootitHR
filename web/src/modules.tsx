@@ -14,6 +14,8 @@ import { TemplatePage, Templates } from './onboarding/Templates.tsx'
 import { Organisation } from './people/Organisation.tsx'
 import { MyProfile, NewPerson, PersonPage } from './people/PersonPage.tsx'
 import { ReportsPage } from './reports/ReportsPage.tsx'
+import { ReviewPage } from './reviews/ReviewPage.tsx'
+import { Reviews } from './reviews/Reviews.tsx'
 
 export function moduleRoutes(layout: typeof layoutRoute) {
   const page = <P extends string>(path: P, component: () => React.ReactNode) => createRoute({ getParentRoute: () => layout, path, component })
@@ -34,5 +36,8 @@ export function moduleRoutes(layout: typeof layoutRoute) {
     page('/documents', Documents),
     // Reports (track 5).
     page('/reports', ReportsPage),
+    // Reviews and goals (track 4).
+    page('/reviews', Reviews),
+    page('/reviews/$reviewId', ReviewPage),
   ] as const
 }

@@ -5,6 +5,7 @@
  */
 import { createRoute } from '@tanstack/react-router'
 import type { layoutRoute } from './router.tsx'
+import { Documents } from './documents/Documents.tsx'
 import { Directory } from './people/Directory.tsx'
 import { Organisation } from './people/Organisation.tsx'
 import { MyProfile, NewPerson, PersonPage } from './people/PersonPage.tsx'
@@ -19,6 +20,8 @@ export function moduleRoutes(layout: typeof layoutRoute) {
     page('/people/$personId', PersonPage),
     page('/profile', MyProfile),
     page('/organisation', Organisation),
+    // Documents (track 4).
+    page('/documents', Documents),
     // Reports (track 5).
     page('/reports', ReportsPage),
   ] as const

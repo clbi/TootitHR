@@ -51,6 +51,24 @@ type BackupRun struct {
 	DeletedAt  *time.Time    `json:"deletedAt"`
 }
 
+type Document struct {
+	ID          uuid.UUID     `json:"id"`
+	PersonID    uuid.UUID     `json:"personId"`
+	Category    string        `json:"category"`
+	Visibility  string        `json:"visibility"`
+	Name        string        `json:"name"`
+	ContentType string        `json:"contentType"`
+	Size        int64         `json:"size"`
+	Sha256      []byte        `json:"sha256"`
+	UploadedBy  uuid.NullUUID `json:"uploadedBy"`
+	CreatedAt   time.Time     `json:"createdAt"`
+}
+
+type DocumentContent struct {
+	DocumentID uuid.UUID `json:"documentId"`
+	Data       []byte    `json:"data"`
+}
+
 type LoginFailure struct {
 	Key string    `json:"key"`
 	At  time.Time `json:"at"`

@@ -15,7 +15,7 @@ export const layoutRoute = createRoute({ getParentRoute: () => rootRoute, id: 's
 
 const setPasswordRoute = createRoute({ getParentRoute: () => rootRoute, path: '/set-password', component: SetPassword })
 
-const page = (path: string, component: () => React.ReactNode) => createRoute({ getParentRoute: () => layoutRoute, path, component })
+const page = <P extends string>(path: P, component: () => React.ReactNode) => createRoute({ getParentRoute: () => layoutRoute, path, component })
 
 const routeTree = rootRoute.addChildren([
   setPasswordRoute,

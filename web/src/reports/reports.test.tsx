@@ -3,7 +3,7 @@ import { render, screen, within } from '@testing-library/react'
 import { expect, test } from 'vitest'
 import { createApiClient } from '../api/client.ts'
 import { App } from '../App.tsx'
-import { staffExportUrl } from './api.ts'
+import { exportUrl } from './api.ts'
 
 type Answer = { status: number; body: unknown }
 
@@ -34,6 +34,18 @@ const headcount = {
   upcomingStarts: [{ personId: 'p1', name: 'Bo Ek', title: 'Utvecklare', unit: 'Utveckling', date: '2026-12-20' }],
   upcomingEnds: [],
 }
+const absence = {
+  from: '2026-01-01',
+  to: '2026-12-15',
+  scope: 'company',
+  workDays: 236,
+  byKind: [{ kind: 'sick', label: 'Sjukfrånvaro', days: 812.5, people: 90, periods: 300 }],
+  sickPercent: 2.4,
+  availableDays: 34000,
+  sickByUnit: [{ key: 'u1', label: 'Utveckling', employees: 80, sickDays: 400, sickPercent: 2.1, availableDays: 18000 }],
+  followUp: [{ personId: 'p3', name: 'Di Ox', unit: 'Sälj', periods: 7 }],
+  absentToday: 12,
+}
 const forbidden = { status: 403, body: { error: { code: 'forbidden', message: 'no' } } }
 const colleagues = { people: [{ personId: 'p2', name: 'Cy Al', title: 'Säljare', unit: 'Sälj', date: '2026-12-01' }] }
 
@@ -42,7 +54,8 @@ function renderAt(path: string, routes: Record<string, unknown>) {
 }
 
 test('the start page shows head count to HR and new colleagues to everyone', async () => {
-  renderAt('/', { '/me': me, '/reports/headcount': headcount, '/reports/new-colleagues': colleagues })
+  renderAt('/', { '/me': me, '/reports/headcount': headcount, '/reports/new-colleagues': colleagues, '/reports/absence': absence })
+  expect(await screen.findByRole('region', { name: 'Frånvaro' })).toHaveTextContent('2,4 %')
   const staff = await screen.findByRole('region', { name: 'Personal' })
   expect(within(staff).getByText('182')).toBeInTheDocument()
   expect(staff).toHaveTextContent('1 börjar, 0 slutar')
@@ -50,19 +63,22 @@ test('the start page shows head count to HR and new colleagues to everyone', asy
 })
 
 test('someone who is neither HR nor manager sees no head count card', async () => {
-  renderAt('/', { '/me': { ...me, hr: false }, '/reports/headcount': forbidden, '/reports/new-colleagues': { people: [] } })
+  renderAt('/', { '/me': { ...me, hr: false }, '/reports/headcount': forbidden, '/reports/new-colleagues': { people: [] }, '/reports/absence': forbidden })
   expect(await screen.findByText('Ingen har börjat den senaste månaden.')).toBeInTheDocument()
   expect(screen.queryByRole('region', { name: 'Personal' })).not.toBeInTheDocument()
   expect(screen.queryByRole('link', { name: 'Rapporter' })).not.toBeInTheDocument()
 })
 
 test('the reports page shows statistics and the payroll export to HR', async () => {
-  renderAt('/reports', { '/me': me, '/reports/headcount': headcount })
+  renderAt('/reports', { '/me': me, '/reports/headcount': headcount, '/reports/absence': absence })
   expect(await screen.findByText('7,1 %')).toBeInTheDocument()
   expect(screen.getByRole('region', { name: 'Börjar inom 30 dagar' })).toHaveTextContent('Bo Ek')
-  expect(screen.getByRole('link', { name: 'Ladda ner' }).getAttribute('href')).toMatch(/^\/api\/v1\/reports\/staff-export\?month=\d{4}-\d{2}&format=xlsx$/)
+  expect(await screen.findByRole('region', { name: 'Att följa upp' })).toHaveTextContent('Di OxSälj7 sjukperioder')
+  expect(screen.getByRole('region', { name: 'Per frånvarotyp' })).toHaveTextContent('812,5')
+  expect(screen.getByRole('link', { name: 'Personallista' }).getAttribute('href')).toMatch(/^\/api\/v1\/reports\/staff-export\?month=\d{4}-\d{2}&format=xlsx$/)
+  expect(screen.getByRole('link', { name: 'Frånvarolista' }).getAttribute('href')).toMatch(/^\/api\/v1\/reports\/absence-export\?/)
 })
 
-test('staffExportUrl', () => {
-  expect(staffExportUrl('2026-12', 'csv', true)).toBe('/api/v1/reports/staff-export?month=2026-12&format=csv&consultants=true')
+test('exportUrl', () => {
+  expect(exportUrl('staff', '2026-12', 'csv', true)).toBe('/api/v1/reports/staff-export?month=2026-12&format=csv&consultants=true')
 })

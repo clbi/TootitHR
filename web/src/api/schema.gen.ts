@@ -306,10 +306,11 @@ export interface paths {
         /**
          * Staff list of a month for payroll, as Excel or CSV (HR)
          * @description Everyone who works for the company some day of the month, with
-         *     employment type, unit, manager, start and end date and whether they
-         *     start or end during the month. CSV uses semicolons and a byte order
-         *     mark so that Excel opens it directly. Every export is written to the
-         *     audit log.
+         *     employee and personal identity number, employment type, unit,
+         *     manager, start and end date, whether they start or end during the
+         *     month, and their working days of absence per kind. CSV uses
+         *     semicolons and a byte order mark so that Excel opens it directly.
+         *     Every export is written to the audit log.
          */
         get: operations["exportStaff"];
         put?: never;
@@ -1044,6 +1045,52 @@ export interface paths {
         head?: never;
         /** Change a goal or report progress */
         patch: operations["updateGoal"];
+        trace?: never;
+    };
+    "/reports/absence": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Absence statistics for a period (HR for the company, managers for their reports)
+         * @description Approved and reported absence only. Days are working days (Monday to
+         *     Friday except Swedish holidays and Midsummer, Christmas and New
+         *     Year's Eve) weighted by extent. Sick leave that has not ended counts
+         *     up to today.
+         */
+        get: operations["getAbsenceReport"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/reports/absence-export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Absence of a month for payroll, one row per absence, as Excel or CSV (HR)
+         * @description Approved and reported absence that falls in the month, cut to the
+         *     month, with employee and personal identity number, kind, days,
+         *     extent, working days and absence days. Notes are never exported.
+         *     Every export is written to the audit log.
+         */
+        get: operations["exportAbsence"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
 }
@@ -1818,6 +1865,51 @@ export interface components {
             dueDate?: string;
             status?: components["schemas"]["GoalStatus"];
             progress?: string;
+        };
+        AbsenceReport: {
+            /** Format: date */
+            from: string;
+            /** Format: date */
+            to: string;
+            /** @enum {string} */
+            scope: "company" | "team";
+            /** @description Working days in the period */
+            workDays: number;
+            byKind: components["schemas"]["AbsenceKindDays"][];
+            /** @description Sick leave of employees (not consultants, not VAB) as a percentage of the working days they were employed */
+            sickPercent: number | null;
+            /** @description Working days employees were employed in the period */
+            availableDays: number;
+            sickByUnit: components["schemas"]["UnitSickness"][];
+            /** @description People with six or more sick periods in the twelve months up to `to`, or on sick leave of 15 days or more that has not ended */
+            followUp: components["schemas"]["SickFlag"][];
+            /** @description People away today */
+            absentToday: number;
+        };
+        AbsenceKindDays: {
+            /** @enum {string} */
+            kind: "vacation" | "sick" | "vab" | "parental" | "leave" | "other";
+            label: string;
+            days: number;
+            people: number;
+            periods: number;
+        };
+        UnitSickness: {
+            key: string;
+            label: string;
+            employees: number;
+            sickDays: number;
+            sickPercent: number | null;
+            availableDays: number;
+        };
+        SickFlag: {
+            /** Format: uuid */
+            personId: string;
+            name: string;
+            unit: string;
+            periods: number;
+            /** Format: date */
+            ongoingSince?: string;
         };
     };
     responses: {
@@ -3752,6 +3844,64 @@ export interface operations {
             };
             400: components["responses"]["BadRequest"];
             404: components["responses"]["NotFound"];
+        };
+    };
+    getAbsenceReport: {
+        parameters: {
+            query?: {
+                /** @description First day, YYYY-MM-DD; 1 January of the year of `to` by default */
+                from?: string;
+                /** @description Last day, YYYY-MM-DD; today by default. At most three years after `from`. */
+                to?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AbsenceReport"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    exportAbsence: {
+        parameters: {
+            query?: {
+                /** @description YYYY-MM; the current month by default */
+                month?: string;
+                format?: "xlsx" | "csv";
+                /** @description Include consultants (they are left out by default) */
+                consultants?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The file */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": string;
+                    "text/csv": string;
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
         };
     };
 }

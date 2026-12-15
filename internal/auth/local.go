@@ -490,6 +490,15 @@ var errLastAdmin = errors.New("last admin")
 // passwordLink creates a one-time token for userID and returns the link to
 // the page where it is used. Earlier tokens for the user stop working.
 func (s *Service) passwordLink(ctx context.Context, tx dbq.DBTX, userID uuid.UUID, purpose string, by uuid.UUID, expires time.Time) (string, error) {
+	return SetupLink(ctx, tx, s.baseURL, userID, purpose, by, expires)
+}
+
+// SetupLink makes a one-time link where the user sets a password, valid
+// until expires, and removes the user's earlier links. purpose is "invite"
+// or "reset"; by is who asked for it (uuid.Nil for the system). Modules
+// that invite people (internal/people) use it with the base URL from
+// platform.Deps.
+func SetupLink(ctx context.Context, tx dbq.DBTX, baseURL string, userID uuid.UUID, purpose string, by uuid.UUID, expires time.Time) (string, error) {
 	q := dbq.New(tx)
 	if err := q.DeleteUserPasswordTokens(ctx, userID); err != nil {
 		return "", err
@@ -502,7 +511,7 @@ func (s *Service) passwordLink(ctx context.Context, tx dbq.DBTX, userID uuid.UUI
 	if err := q.CreatePasswordToken(ctx, p); err != nil {
 		return "", err
 	}
-	return s.baseURL + "/set-password#token=" + token, nil
+	return baseURL + "/set-password#token=" + token, nil
 }
 
 // BootstrapAdmin makes sure the bootstrap admin exists when local accounts

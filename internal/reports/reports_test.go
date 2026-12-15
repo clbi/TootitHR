@@ -9,6 +9,7 @@ import (
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -16,6 +17,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgtype"
 
+	"github.com/clbi/tootithr/internal/absence"
 	"github.com/clbi/tootithr/internal/auth"
 	"github.com/clbi/tootithr/internal/db/dbq"
 	"github.com/clbi/tootithr/internal/testdb"
@@ -104,16 +106,31 @@ func TestStaffTable(t *testing.T) {
 		person("Fi", "hourly", "2027-01-01", ""),
 	}
 	month := time.Date(2026, 12, 1, 0, 0, 0, 0, time.UTC)
-	tab := StaffTable(all, month, false)
+	ids := map[uuid.UUID]dbq.PayrollIdentityRow{all[0].ID: {ID: all[0].ID, EmployeeNumber: "1001", PersonalNumber: "19800101-0000"}}
+	absences := []dbq.ReportAbsencesRow{
+		{PersonID: all[0].ID, Kind: "vacation", StartDate: date("2026-11-30"), EndDate: date("2026-12-04"), Extent: 100}, // 4 days in December
+		{PersonID: all[0].ID, Kind: "vab", StartDate: date("2026-12-07"), EndDate: date("2026-12-07"), Extent: 50},
+		{PersonID: all[3].ID, Kind: "sick", StartDate: date("2026-12-14"), Extent: 100}, // open: to today, the 15th
+	}
+	d := exportData{people: all, ids: ids, absences: absences, month: month, today: time.Date(2026, 12, 15, 0, 0, 0, 0, time.UTC)}
+	tab := StaffTable(d, false)
 	var names, events []string
 	for _, r := range tab.Rows {
-		names = append(names, r[0].(string))
-		events = append(events, r[9].(string))
+		names = append(names, r[2].(string))
+		events = append(events, r[11].(string))
 	}
 	if strings.Join(names, ",") != "Ada,Bo,Di" || strings.Join(events, ",") != ",Börjar,Slutar" {
 		t.Errorf("%v %v", names, events)
 	}
-	if n := len(StaffTable(all, month, true).Rows); n != 4 {
+	ada, di := tab.Rows[0], tab.Rows[2]
+	col := func(name string) int { return slices.Index(tab.Columns, name) }
+	if ada[0] != "1001" || ada[1] != "19800101-0000" || ada[col("Semester (dagar)")] != 4.0 || ada[col("Vård av barn (VAB) (dagar)")] != 0.5 || ada[col("Sjukfrånvaro (dagar)")] != nil {
+		t.Errorf("ada %v", ada)
+	}
+	if di[0] != "" || di[col("Sjukfrånvaro (dagar)")] != 2.0 {
+		t.Errorf("di %v", di)
+	}
+	if n := len(StaffTable(d, true).Rows); n != 4 {
 		t.Errorf("with consultants: %d rows", n)
 	}
 }
@@ -252,10 +269,105 @@ func TestHandlers(t *testing.T) {
 	if rec.Code != 200 || !strings.Contains(unzip(t, rec.Body.Bytes(), "xl/workbook.xml"), "Personal 2026-12") {
 		t.Errorf("xlsx: %d", rec.Code)
 	}
+	if _, err := pool.Exec(ctx, `INSERT INTO absences (person_id, kind, start_date, end_date, status, note) VALUES
+		($1, 'sick', '2026-12-14', NULL, 'reported', 'secret note'),
+		($1, 'vacation', '2026-12-21', '2026-12-23', 'pending', '')`, ada2.ID); err != nil {
+		t.Fatal(err)
+	}
+	absenceReport := func(u dbq.User, query string) (int, AbsenceReport) {
+		rec := call("GET /api/v1/reports/absence", u, query)
+		var a AbsenceReport
+		_ = json.Unmarshal(rec.Body.Bytes(), &a)
+		return rec.Code, a
+	}
+	if code, a := absenceReport(hr, ""); code != 200 || a.From != "2026-01-01" || a.To != "2026-12-15" || a.AbsentToday != 1 || len(a.ByKind) != 1 || a.ByKind[0].Days != 2 {
+		t.Errorf("hr absence: %d %+v", code, a)
+	}
+	if code, a := absenceReport(bossU, "from=2026-12-01&to=2026-12-31"); code != 200 || a.Scope != "team" || a.AbsentToday != 1 {
+		t.Errorf("boss absence: %d %+v", code, a)
+	}
+	if code, _ := absenceReport(ada, ""); code != http.StatusForbidden {
+		t.Errorf("ada absence: %d", code)
+	}
+	if code, _ := absenceReport(hr, "from=2026-12-01&to=2026-11-01"); code != 400 {
+		t.Errorf("backwards period: %d", code)
+	}
+	if rec := call("GET /api/v1/reports/absence-export", bossU, ""); rec.Code != http.StatusForbidden {
+		t.Errorf("absence export as manager: %d", rec.Code)
+	}
+	rec = call("GET /api/v1/reports/absence-export", hr, "format=csv")
+	if rec.Code != 200 || rec.Header().Get("Content-Disposition") != `attachment; filename="franvaro-2026-12.csv"` || !strings.Contains(rec.Body.String(), "Sjukfrånvaro;2026-12-14;2026-12-15;100;2;2;Ja") || strings.Contains(rec.Body.String(), "secret") || strings.Contains(rec.Body.String(), "Semester") {
+		t.Errorf("absence csv: %d %v %s", rec.Code, rec.Header(), rec.Body)
+	}
+
 	var n int
-	if err := pool.QueryRow(ctx, "SELECT count(*) FROM audit_log WHERE action = 'report.export' AND actor_id = $1", hr.ID).Scan(&n); err != nil || n != 2 {
+	if err := pool.QueryRow(ctx, "SELECT count(*) FROM audit_log WHERE action = 'report.export' AND actor_id = $1", hr.ID).Scan(&n); err != nil || n != 3 {
 		t.Errorf("audit: %d %v", n, err)
 	}
 }
 
 func discard() *slog.Logger { return slog.New(slog.DiscardHandler) }
+
+func TestComputeAbsence(t *testing.T) {
+	ada := person("Ada", "permanent", "2020-01-01", "")
+	bo := person("Bo", "consultant", "2020-01-01", "")
+	cy := person("Cy", "permanent", "2026-11-01", "")
+	var absences []dbq.ReportAbsencesRow
+	sickDays := []string{"2026-02-03", "2026-03-03", "2026-04-14", "2026-05-05", "2026-09-08", "2026-10-06"}
+	for _, d := range sickDays {
+		if !absence.IsWorkDay(date(d).Time) {
+			t.Fatalf("%s is not a working day", d)
+		}
+		absences = append(absences, dbq.ReportAbsencesRow{PersonID: ada.ID, Kind: "sick", StartDate: date(d), EndDate: date(d), Extent: 100})
+	}
+	absences = append(absences,
+		dbq.ReportAbsencesRow{PersonID: cy.ID, Kind: "sick", StartDate: date("2026-11-30"), Extent: 100},
+		dbq.ReportAbsencesRow{PersonID: bo.ID, Kind: "sick", StartDate: date("2026-06-02"), EndDate: date("2026-06-03"), Extent: 100},
+		dbq.ReportAbsencesRow{PersonID: ada.ID, Kind: "vacation", StartDate: date("2026-07-06"), EndDate: date("2026-07-10"), Extent: 50},
+		dbq.ReportAbsencesRow{PersonID: uuid.New(), Kind: "sick", StartDate: date("2026-06-02"), EndDate: date("2026-06-03"), Extent: 100}, // outside the scope
+	)
+	from, to := time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC), time.Date(2026, 12, 15, 0, 0, 0, 0, time.UTC)
+	r := ComputeAbsence([]dbq.ReportPeopleRow{ada, bo, cy}, absences, from, to, to, "company")
+
+	cySick := absence.WorkDays(date("2026-11-30").Time, to)
+	if len(r.ByKind) != 2 || r.ByKind[0].Kind != "vacation" || r.ByKind[0].Days != 2.5 || r.ByKind[1].Kind != "sick" || r.ByKind[1].Periods != 8 || r.ByKind[1].People != 3 || r.ByKind[1].Days != float64(6+cySick+2) {
+		t.Errorf("by kind %+v", r.ByKind)
+	}
+	avail := absence.WorkDays(from, to) + absence.WorkDays(date("2026-11-01").Time, to)
+	if r.AvailableDays != avail || r.SickPercent == nil || *r.SickPercent != round1(float64(6+cySick)/float64(avail)*100) {
+		t.Errorf("sick %v of %d (want %d)", r.SickPercent, r.AvailableDays, avail)
+	}
+	if len(r.FollowUp) != 2 || r.FollowUp[0].Name != "Ada Test" || r.FollowUp[0].Periods != 6 || r.FollowUp[1].OngoingSince != "2026-11-30" {
+		t.Errorf("follow up %+v", r.FollowUp)
+	}
+	if r.AbsentToday != 1 || len(r.SickByUnit) != 1 || r.SickByUnit[0].Employees != 2 {
+		t.Errorf("today %d units %+v", r.AbsentToday, r.SickByUnit)
+	}
+}
+
+func TestAbsenceTable(t *testing.T) {
+	ada := person("Ada", "permanent", "2020-01-01", "")
+	bo := person("Bo", "consultant", "2020-01-01", "")
+	ids := map[uuid.UUID]dbq.PayrollIdentityRow{ada.ID: {EmployeeNumber: "7"}}
+	abs := []dbq.ReportAbsencesRow{
+		{PersonID: ada.ID, Kind: "sick", StartDate: date("2026-12-14"), Extent: 100},
+		{PersonID: ada.ID, Kind: "parental", StartDate: date("2026-11-02"), EndDate: date("2026-12-31"), Extent: 25},
+		{PersonID: ada.ID, Kind: "vacation", StartDate: date("2026-12-24"), EndDate: date("2026-12-26"), Extent: 100}, // holidays only
+		{PersonID: bo.ID, Kind: "vab", StartDate: date("2026-12-01"), EndDate: date("2026-12-01"), Extent: 100},
+	}
+	month, today := time.Date(2026, 12, 1, 0, 0, 0, 0, time.UTC), time.Date(2026, 12, 15, 0, 0, 0, 0, time.UTC)
+	tab := AbsenceTable([]dbq.ReportPeopleRow{ada, bo}, ids, abs, month, today, false)
+	if len(tab.Rows) != 2 {
+		t.Fatalf("%v", tab.Rows)
+	}
+	parental, sick := tab.Rows[0], tab.Rows[1]
+	if parental[5] != "Föräldraledighet" || parental[6].(time.Time).Day() != 1 || parental[7].(time.Time).Day() != 31 || parental[8] != 25 || parental[10] != float64(parental[9].(int))/4 {
+		t.Errorf("parental %v", parental)
+	}
+	if sick[0] != "7" || sick[7].(time.Time).Day() != 15 || sick[9] != 2 || sick[11] != "Ja" {
+		t.Errorf("sick %v", sick)
+	}
+	if n := len(AbsenceTable([]dbq.ReportPeopleRow{ada, bo}, ids, abs, month, today, true).Rows); n != 3 {
+		t.Errorf("with consultants %d", n)
+	}
+}

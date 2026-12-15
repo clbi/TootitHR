@@ -95,3 +95,6 @@ WITH RECURSIVE chain (id, depth) AS (
     WHERE o.parent_id IS NOT NULL AND c.depth < 100
 )
 SELECT EXISTS (SELECT 1 FROM chain WHERE chain.id = @unit_id::uuid);
+
+-- name: FindOrgUnitsByName :many
+SELECT * FROM org_units WHERE lower(name) = lower(@name::text) ORDER BY created_at;

@@ -10,9 +10,16 @@ import { Calendar } from './absence/Calendar.tsx'
 import { MyAbsence } from './absence/MyAbsence.tsx'
 import { Documents } from './documents/Documents.tsx'
 import { Directory } from './people/Directory.tsx'
+import { ImportPeople } from './people/Import.tsx'
+import { ChecklistPage } from './onboarding/ChecklistPage.tsx'
+import { Checklists } from './onboarding/Checklists.tsx'
+import { MyTasks } from './onboarding/MyTasks.tsx'
+import { TemplatePage, Templates } from './onboarding/Templates.tsx'
 import { Organisation } from './people/Organisation.tsx'
 import { MyProfile, NewPerson, PersonPage } from './people/PersonPage.tsx'
 import { ReportsPage } from './reports/ReportsPage.tsx'
+import { ReviewPage } from './reviews/ReviewPage.tsx'
+import { Reviews } from './reviews/Reviews.tsx'
 
 export function moduleRoutes(layout: typeof layoutRoute) {
   const page = <P extends string>(path: P, component: () => React.ReactNode) => createRoute({ getParentRoute: () => layout, path, component })
@@ -20,6 +27,7 @@ export function moduleRoutes(layout: typeof layoutRoute) {
     // Person register and organisation (track 1).
     page('/people', Directory),
     page('/people/new', NewPerson),
+    page('/people/import', ImportPeople),
     page('/people/$personId', PersonPage),
     page('/profile', MyProfile),
     page('/organisation', Organisation),
@@ -27,9 +35,18 @@ export function moduleRoutes(layout: typeof layoutRoute) {
     page('/absence', MyAbsence),
     page('/absence/calendar', Calendar),
     page('/absence/approvals', Approvals),
+    // On- and offboarding (track 3).
+    page('/onboarding', Checklists),
+    page('/onboarding/my-tasks', MyTasks),
+    page('/onboarding/checklists/$checklistId', ChecklistPage),
+    page('/onboarding/templates', Templates),
+    page('/onboarding/templates/$templateId', TemplatePage),
     // Documents (track 4).
     page('/documents', Documents),
     // Reports (track 5).
     page('/reports', ReportsPage),
+    // Reviews and goals (track 4).
+    page('/reviews', Reviews),
+    page('/reviews/$reviewId', ReviewPage),
   ] as const
 }

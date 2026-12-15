@@ -4,9 +4,11 @@ import { Lock, Pencil } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import { PersonAbsence } from '../absence/PersonAbsence.tsx'
 import { throwIfError } from '../api/client.ts'
-import { useApi } from '../lib/api.ts'
+import { PersonDocuments } from '../documents/Documents.tsx'
+import { PersonReviews } from '../reviews/Reviews.tsx'
+import { useApi, useAuthConfig } from '../lib/api.ts'
 import { formatDate } from '../lib/format.ts'
-import { Badge, Button, Card, Empty, ErrorText, Loading, PageHeader } from '../ui/ui.tsx'
+import { Badge, Button, Card, Empty, ErrorText, Input, Loading, PageHeader } from '../ui/ui.tsx'
 import { Avatar } from './Directory.tsx'
 import { PersonForm } from './PersonForm.tsx'
 import { employmentTypes, peopleKeys, statusLabels, useMyPerson, usePeople, usePerson, type Person, type PersonInput } from './data.ts'
@@ -167,6 +169,8 @@ function PersonDetails({ person: p }: { person: Person }) {
           </Card>
         )}
 
+        {p.hr && !p.hr.hasAccount && p.status !== 'former' && <Invite person={p} />}
+
         {p.hr && (
           <Card title="HR-anteckningar">
             {p.hr.notes ? <p className="whitespace-pre-wrap text-sm">{p.hr.notes}</p> : <p className="text-sm text-slate-500">Inga anteckningar.</p>}
@@ -177,7 +181,58 @@ function PersonDetails({ person: p }: { person: Person }) {
 
         {p.access !== 'directory' && <PersonAbsence personId={p.id} editable={p.access === 'hr'} />}
       </div>
+
+      {p.access !== 'directory' && <PersonDocuments personId={p.id} />}
+      {p.access !== 'directory' && <PersonReviews personId={p.id} />}
     </div>
+  )
+}
+
+/** HR gives a person without an account a way to sign in. */
+function Invite({ person }: { person: Person }) {
+  const client = useApi()
+  const config = useAuthConfig()
+  const [copied, setCopied] = useState(false)
+  const invite = useMutation({
+    // The person is not refetched, so the link stays on screen until the page is left.
+    mutationFn: async () => throwIfError(await client.POST('/people/{personId}/invite', { params: { path: { personId: person.id } } })),
+  })
+  const sso = config.data?.providers.map((p) => p.name).join(' eller ')
+  const res = invite.data
+  return (
+    <Card title="Konto">
+      {!res && (
+        <>
+          <p className="mb-3 text-sm text-slate-600">
+            {person.name} har inget konto än.
+            {sso && ` Med ${sso} behövs ingen inbjudan: kontot skapas första gången personen loggar in med ${person.email}.`}
+          </p>
+          {config.data?.localAccounts && (
+            <Button variant="secondary" disabled={invite.isPending} onClick={() => invite.mutate()}>
+              Bjud in
+            </Button>
+          )}
+          <div className="mt-2">
+            <ErrorText error={invite.error} />
+          </div>
+        </>
+      )}
+      {res?.linked && <p className="text-sm text-green-700">Personen hade redan ett konto med {person.email}. Det är nu kopplat.</p>}
+      {res?.setupUrl && (
+        <div className="space-y-2 text-sm">
+          <p>
+            {res.emailed ? `Inbjudan är skickad till ${person.email}. ` : `Skicka länken till ${person.email}. `}
+            Länken fungerar en gång och gäller till {res.expiresAt && new Date(res.expiresAt).toLocaleString('sv-SE', { dateStyle: 'short', timeStyle: 'short' })}.
+          </p>
+          <div className="flex gap-2">
+            <Input readOnly aria-label="Länk" value={res.setupUrl} onFocus={(e) => e.target.select()} className="min-w-0 flex-1 font-mono text-xs" />
+            <Button variant="secondary" onClick={() => void navigator.clipboard?.writeText(res.setupUrl).then(() => setCopied(true))}>
+              {copied ? 'Kopierad' : 'Kopiera'}
+            </Button>
+          </div>
+        </div>
+      )}
+    </Card>
   )
 }
 

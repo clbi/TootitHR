@@ -38,9 +38,11 @@ func Register(r platform.Router, d platform.Deps) []platform.Job {
 	s := &service{pool: d.Pool, log: d.Log, d: d, now: time.Now}
 	r.HandleAPI("GET /api/v1/people", s.handleList)
 	r.HandleAPI("POST /api/v1/people", s.handleCreate)
+	r.HandleAPI("POST /api/v1/people/import", s.handleImport)
 	r.HandleAPI("GET /api/v1/people/me", s.handleMe)
 	r.HandleAPI("GET /api/v1/people/{personId}", s.handleGet)
 	r.HandleAPI("PATCH /api/v1/people/{personId}", s.handleUpdate)
+	r.HandleAPI("POST /api/v1/people/{personId}/invite", s.handleInvite)
 	r.HandleAPI("GET /api/v1/org-units", s.handleListUnits)
 	r.HandleAPI("POST /api/v1/org-units", s.handleCreateUnit)
 	r.HandleAPI("PATCH /api/v1/org-units/{unitId}", s.handleUpdateUnit)
@@ -268,7 +270,7 @@ func (in PersonInput) Apply(p *dbq.UpdatePersonParams, self bool, today time.Tim
 				return s, nil
 			}
 		}
-		return "", fmt.Errorf("ska vara en av %s", strings.Join(EmploymentTypes, ", "))
+		return "", errors.New("ska vara tillsvidare, visstid, provanställning, timanställd eller konsult")
 	}
 	var birthFromNumber *time.Time
 	personal := func(s string) (string, error) {

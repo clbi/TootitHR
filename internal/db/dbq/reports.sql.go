@@ -12,6 +12,37 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+const payrollIdentity = `-- name: PayrollIdentity :many
+SELECT id, employee_number, personal_number FROM people
+`
+
+type PayrollIdentityRow struct {
+	ID             uuid.UUID `json:"id"`
+	EmployeeNumber string    `json:"employeeNumber"`
+	PersonalNumber string    `json:"personalNumber"`
+}
+
+// Employee and personal identity numbers for the payroll exports (HR only).
+func (q *Queries) PayrollIdentity(ctx context.Context) ([]PayrollIdentityRow, error) {
+	rows, err := q.db.Query(ctx, payrollIdentity)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []PayrollIdentityRow{}
+	for rows.Next() {
+		var i PayrollIdentityRow
+		if err := rows.Scan(&i.ID, &i.EmployeeNumber, &i.PersonalNumber); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const peopleBelow = `-- name: PeopleBelow :many
 WITH RECURSIVE below (id, depth) AS (
     SELECT p.id, 1 FROM people p WHERE p.manager_id = $1::uuid
@@ -36,6 +67,58 @@ func (q *Queries) PeopleBelow(ctx context.Context, managerID uuid.UUID) ([]uuid.
 			return nil, err
 		}
 		items = append(items, below_id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const reportAbsences = `-- name: ReportAbsences :many
+SELECT a.id, a.person_id, a.kind, a.start_date, a.end_date, a.extent
+FROM absences a
+WHERE a.status IN ('approved', 'reported')
+  AND a.start_date <= $1::date
+  AND (a.end_date IS NULL OR a.end_date >= $2::date)
+ORDER BY a.start_date, a.person_id
+`
+
+type ReportAbsencesParams struct {
+	ToDate   pgtype.Date `json:"toDate"`
+	FromDate pgtype.Date `json:"fromDate"`
+}
+
+type ReportAbsencesRow struct {
+	ID        uuid.UUID   `json:"id"`
+	PersonID  uuid.UUID   `json:"personId"`
+	Kind      string      `json:"kind"`
+	StartDate pgtype.Date `json:"startDate"`
+	EndDate   pgtype.Date `json:"endDate"`
+	Extent    int16       `json:"extent"`
+}
+
+// Actual absence (approved or reported) that overlaps [from, to]. An open
+// sick leave or VAB has no end date yet.
+func (q *Queries) ReportAbsences(ctx context.Context, arg ReportAbsencesParams) ([]ReportAbsencesRow, error) {
+	rows, err := q.db.Query(ctx, reportAbsences, arg.ToDate, arg.FromDate)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ReportAbsencesRow{}
+	for rows.Next() {
+		var i ReportAbsencesRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.PersonID,
+			&i.Kind,
+			&i.StartDate,
+			&i.EndDate,
+			&i.Extent,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
 	}
 	if err := rows.Err(); err != nil {
 		return nil, err

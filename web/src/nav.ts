@@ -3,7 +3,7 @@
  * from people who cannot use it (for example HR-only pages).
  */
 import type { LucideIcon } from 'lucide-react'
-import { CalendarCheck, CalendarDays, ChartColumn, FileText, Home, Network, Plane, UserRound, Users } from 'lucide-react'
+import { CalendarCheck, CalendarDays, ChartColumn, FileText, Home, ListChecks, MessagesSquare, Network, Plane, UserPlus, UserRound, Users } from 'lucide-react'
 import type { Me } from './lib/api.ts'
 
 export type NavItem = {
@@ -27,6 +27,9 @@ export const navItems: NavItem[] = [
   { label: 'Min frånvaro', icon: Plane, to: '/absence', exact: true },
   { label: 'Frånvarokalender', icon: CalendarDays, to: '/absence/calendar' },
   { label: 'Attestera ledighet', icon: CalendarCheck, to: '/absence/approvals' },
+  { label: 'Mina uppgifter', icon: ListChecks, to: '/onboarding/my-tasks' },
+  { label: 'On- och offboarding', icon: UserPlus, to: '/onboarding' },
   { label: 'Dokument', icon: FileText, to: '/documents' },
+  { label: 'Samtal och mål', icon: MessagesSquare, to: '/reviews' },
   { label: 'Rapporter', icon: ChartColumn, to: '/reports', group: 'hr', show: isHR },
 ]

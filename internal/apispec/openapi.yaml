@@ -39,6 +39,8 @@ tags:
   - name: people
   - name: org-units
   - name: documents
+  - name: reviews
+  - name: onboarding
 
 paths:
   /meta:
@@ -416,10 +418,11 @@ paths:
       summary: Staff list of a month for payroll, as Excel or CSV (HR)
       description: |
         Everyone who works for the company some day of the month, with
-        employment type, unit, manager, start and end date and whether they
-        start or end during the month. CSV uses semicolons and a byte order
-        mark so that Excel opens it directly. Every export is written to the
-        audit log.
+        employee and personal identity number, employment type, unit,
+        manager, start and end date, whether they start or end during the
+        month, and their working days of absence per kind. CSV uses
+        semicolons and a byte order mark so that Excel opens it directly.
+        Every export is written to the audit log.
       x-tootithr-ticket: R-02
       parameters:
         - name: month
@@ -481,6 +484,44 @@ paths:
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "409": { $ref: "#/components/responses/Conflict" }
+  /people/import:
+    post:
+      tags: [people]
+      operationId: importPeople
+      summary: Add and update people from a CSV or Excel file (HR)
+      description: |
+        The first row holds column headings, in Swedish or English (E-post,
+        Förnamn, Efternamn, Namn, Befattning, Anställningsform, Avdelning,
+        Chef, Startdatum, Slutdatum, Telefon, Kontor, Anställningsnummer,
+        Konsultbolag, Anhörig, Personnummer, Födelsedatum, Privat e-post,
+        Privat telefon, Adress, Postnummer, Postort, Bankkonto,
+        Anteckningar). People are matched by work email; an empty cell
+        leaves a field as it is. Avdelning is a unit's name; missing units
+        are made at the top level. Chef is the manager's email and may name
+        someone in the same file. CSV must be UTF-8, with commas, semicolons
+        or tabs. Nothing is saved on a dry run (the default) or when any
+        row has an error.
+      x-tootithr-ticket: PE-03
+      parameters:
+        - name: dryRun
+          in: query
+          description: Only check the file and show what would happen
+          schema: { type: boolean, default: true }
+      requestBody:
+        required: true
+        content:
+          application/octet-stream:
+            schema: { type: string, format: binary }
+      responses:
+        "200":
+          description: What was done, or would be done
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ImportResult" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "413": { $ref: "#/components/responses/TooLarge" }
   /people/me:
     get:
       tags: [people]
@@ -532,6 +573,31 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/Person" }
         "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+
+  /people/{personId}/invite:
+    parameters:
+      - $ref: "#/components/parameters/PersonId"
+    post:
+      tags: [people]
+      operationId: invitePerson
+      summary: Give a person an account to sign in with (HR)
+      description: >-
+        Makes a user with the person's work email and a one-time link where
+        they choose a password, emailed to them when mail is set up. When a
+        user with that email exists already, it is linked to the person
+        instead. With single sign-on no invitation is needed: the account
+        is made and linked the first time the person signs in.
+      x-tootithr-ticket: PE-04
+      responses:
+        "200":
+          description: Invited or linked
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PersonInvitation" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
@@ -1038,6 +1104,542 @@ paths:
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
+
+  /onboarding/templates:
+    get:
+      tags: [onboarding]
+      operationId: listOnboardingTemplates
+      summary: Templates for on- and offboarding checklists, without their tasks
+      x-tootithr-ticket: OB-01
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/OnboardingTemplate" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+    post:
+      tags: [onboarding]
+      operationId: createOnboardingTemplate
+      summary: Create a template (HR)
+      x-tootithr-ticket: OB-01
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/OnboardingTemplateInput" }
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/OnboardingTemplate" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+
+  /onboarding/templates/{templateId}:
+    parameters:
+      - name: templateId
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+    get:
+      tags: [onboarding]
+      operationId: getOnboardingTemplate
+      summary: A template with its tasks
+      x-tootithr-ticket: OB-01
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/OnboardingTemplate" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    put:
+      tags: [onboarding]
+      operationId: updateOnboardingTemplate
+      summary: Replace a template and its tasks (HR)
+      description: Checklists already made from the template do not change.
+      x-tootithr-ticket: OB-01
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/OnboardingTemplateInput" }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/OnboardingTemplate" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    delete:
+      tags: [onboarding]
+      operationId: deleteOnboardingTemplate
+      summary: Remove a template (HR); its checklists stay
+      x-tootithr-ticket: OB-01
+      responses:
+        "204": { description: Removed }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /onboarding/people:
+    get:
+      tags: [onboarding]
+      operationId: listOnboardingPeople
+      summary: Persons the caller may start a checklist for (HR, all; managers, their reports)
+      description: |
+        With scope=everyone, everybody in the staff directory, to choose who
+        does a task; then start and end dates are null for all but HR.
+      x-tootithr-ticket: OB-01
+      parameters:
+        - name: scope
+          in: query
+          schema: { type: string, enum: [reports, everyone], default: reports }
+        - name: q
+          in: query
+          description: Matches name or email
+          schema: { type: string }
+      responses:
+        "200":
+          description: OK, at most 50
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/OnboardingPerson" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+
+  /onboarding/checklists:
+    get:
+      tags: [onboarding]
+      operationId: listChecklists
+      summary: Checklists the caller may see, latest start or end date first
+      description: |
+        HR sees all. Others see their own, those of persons below them in
+        the reporting line, and those where they have a task.
+      x-tootithr-ticket: OB-01
+      parameters:
+        - name: state
+          in: query
+          schema: { type: string, enum: [open, done, all], default: open }
+        - name: personId
+          in: query
+          schema: { type: string, format: uuid }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/Checklist" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+    post:
+      tags: [onboarding]
+      operationId: createChecklist
+      summary: Start a checklist for a person from a template (HR and the person's managers)
+      description: |
+        Due dates are counted from anchorDate, which defaults to the person's
+        start date (onboarding) or end date (offboarding).
+      x-tootithr-ticket: OB-01
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CreateChecklistRequest" }
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Checklist" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+
+  /onboarding/checklists/{checklistId}:
+    parameters:
+      - name: checklistId
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+    get:
+      tags: [onboarding]
+      operationId: getChecklist
+      summary: A checklist with its tasks
+      x-tootithr-ticket: OB-01
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Checklist" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    delete:
+      tags: [onboarding]
+      operationId: deleteChecklist
+      summary: Remove a checklist (HR and the person's managers)
+      x-tootithr-ticket: OB-01
+      responses:
+        "204": { description: Removed }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /onboarding/checklists/{checklistId}/tasks:
+    parameters:
+      - name: checklistId
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+    post:
+      tags: [onboarding]
+      operationId: addChecklistTask
+      summary: Add a task to a checklist (HR and the person's managers)
+      x-tootithr-ticket: OB-01
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ChecklistTaskInput" }
+      responses:
+        "201":
+          description: The checklist with the new task
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Checklist" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /onboarding/tasks/{taskId}:
+    parameters:
+      - name: taskId
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+    patch:
+      tags: [onboarding]
+      operationId: updateChecklistTask
+      summary: Tick a task, or change it
+      description: |
+        The assignee, HR and the person's managers tick a task (done). Only
+        HR and the person's managers change the other fields.
+      x-tootithr-ticket: OB-01
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ChecklistTaskInput" }
+      responses:
+        "200":
+          description: The checklist after the change
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Checklist" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    delete:
+      tags: [onboarding]
+      operationId: deleteChecklistTask
+      summary: Remove a task (HR and the person's managers)
+      x-tootithr-ticket: OB-01
+      responses:
+        "204": { description: Removed }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /onboarding/my-tasks:
+    get:
+      tags: [onboarding]
+      operationId: listMyChecklistTasks
+      summary: The caller's open tasks, earliest due first
+      description: For HR also tasks without an assignee.
+      x-tootithr-ticket: OB-01
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/MyChecklistTask" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+
+  /reviews:
+    get:
+      tags: [reviews]
+      operationId: listReviews
+      summary: Reviews the caller may see, latest first
+      description: |
+        HR sees every review; others see their own and those of their
+        reports. With `personId`, one person's reviews (404 for a person the
+        caller may not see).
+      x-tootithr-ticket: R-01
+      parameters:
+        - name: personId
+          in: query
+          schema: { type: string, format: uuid }
+        - name: status
+          in: query
+          schema: { $ref: "#/components/schemas/ReviewStatus" }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [reviews]
+                properties:
+                  reviews:
+                    type: array
+                    items: { $ref: "#/components/schemas/ReviewSummary" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    post:
+      tags: [reviews]
+      operationId: createReview
+      summary: Plan a review (managers and HR)
+      description: |
+        A manager holds the reviews they plan. HR may name the holder; it
+        defaults to the person's manager.
+      x-tootithr-ticket: R-01
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CreateReviewRequest" }
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Review" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /reviews/people:
+    get:
+      tags: [reviews]
+      operationId: listReviewPeople
+      summary: Persons the caller can plan reviews for
+      description: The caller's reports; everyone for HR.
+      x-tootithr-ticket: R-01
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [people]
+                properties:
+                  people:
+                    type: array
+                    items: { $ref: "#/components/schemas/PersonRef" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+
+  /reviews/{reviewId}:
+    parameters:
+      - name: reviewId
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+    get:
+      tags: [reviews]
+      operationId: getReview
+      summary: A review with its notes and the person's goals
+      x-tootithr-ticket: R-01
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Review" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    patch:
+      tags: [reviews]
+      operationId: updateReview
+      summary: Change a review or write its notes
+      description: |
+        Managers and HR change kind, status, time and notes; HR also the
+        holder. The person writes `preparation` and nothing else. An empty
+        `scheduledAt` or `holderId` clears it.
+      x-tootithr-ticket: R-01
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/UpdateReviewRequest" }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Review" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    delete:
+      tags: [reviews]
+      operationId: deleteReview
+      summary: Delete a review (managers and HR); its goals stay
+      x-tootithr-ticket: R-01
+      responses:
+        "204": { description: Deleted }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /goals:
+    get:
+      tags: [reviews]
+      operationId: listGoals
+      summary: A person's goals, open ones first
+      description: Without `personId`, the caller's own goals.
+      x-tootithr-ticket: R-01
+      parameters:
+        - name: personId
+          in: query
+          schema: { type: string, format: uuid }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [goals]
+                properties:
+                  goals:
+                    type: array
+                    items: { $ref: "#/components/schemas/Goal" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    post:
+      tags: [reviews]
+      operationId: createGoal
+      summary: Add a goal for a person (the person, their managers or HR)
+      x-tootithr-ticket: R-01
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CreateGoalRequest" }
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Goal" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /goals/{goalId}:
+    parameters:
+      - name: goalId
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+    patch:
+      tags: [reviews]
+      operationId: updateGoal
+      summary: Change a goal or report progress
+      x-tootithr-ticket: R-01
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/UpdateGoalRequest" }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Goal" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    delete:
+      tags: [reviews]
+      operationId: deleteGoal
+      summary: Delete a goal
+      x-tootithr-ticket: R-01
+      responses:
+        "204": { description: Deleted }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /reports/absence:
+    get:
+      tags: [reports]
+      operationId: getAbsenceReport
+      summary: Absence statistics for a period (HR for the company, managers for their reports)
+      description: |
+        Approved and reported absence only. Days are working days (Monday to
+        Friday except Swedish holidays and Midsummer, Christmas and New
+        Year's Eve) weighted by extent. Sick leave that has not ended counts
+        up to today.
+      x-tootithr-ticket: R-03
+      parameters:
+        - name: from
+          in: query
+          description: First day, YYYY-MM-DD; 1 January of the year of `to` by default
+          schema: { type: string, format: date }
+        - name: to
+          in: query
+          description: Last day, YYYY-MM-DD; today by default. At most three years after `from`.
+          schema: { type: string, format: date }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AbsenceReport" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+
+  /reports/absence-export:
+    get:
+      tags: [reports]
+      operationId: exportAbsence
+      summary: Absence of a month for payroll, one row per absence, as Excel or CSV (HR)
+      description: |
+        Approved and reported absence that falls in the month, cut to the
+        month, with employee and personal identity number, kind, days,
+        extent, working days and absence days. Notes are never exported.
+        Every export is written to the audit log.
+      x-tootithr-ticket: R-04
+      parameters:
+        - name: month
+          in: query
+          description: YYYY-MM; the current month by default
+          schema: { type: string, pattern: "^[0-9]{4}-[0-9]{2}$" }
+        - name: format
+          in: query
+          schema: { type: string, enum: [xlsx, csv], default: xlsx }
+        - name: consultants
+          in: query
+          description: Include consultants (they are left out by default)
+          schema: { type: boolean, default: false }
+      responses:
+        "200":
+          description: The file
+          content:
+            application/vnd.openxmlformats-officedocument.spreadsheetml.sheet:
+              schema: { type: string, format: binary }
+            text/csv:
+              schema: { type: string }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
 
 components:
   securitySchemes:
@@ -1663,3 +2265,332 @@ components:
         remainingDays: { type: number }
         availableDays: { type: number, description: Remaining minus pending }
         set: { type: boolean, description: Whether HR has set the entitlement for the year }
+    ImportResult:
+      type: object
+      required: [applied, created, updated, unchanged, failed, units, ignoredColumns, rows]
+      properties:
+        applied: { type: boolean, description: The changes were saved }
+        created: { type: integer }
+        updated: { type: integer }
+        unchanged: { type: integer }
+        failed: { type: integer }
+        units:
+          type: array
+          description: Units that were (or would be) made
+          items: { type: string }
+        ignoredColumns:
+          type: array
+          description: Headings that match no field
+          items: { type: string }
+        rows:
+          type: array
+          items: { $ref: "#/components/schemas/ImportRow" }
+    ImportRow:
+      type: object
+      required: [line, email, name, action, fields]
+      properties:
+        line: { type: integer, description: Row number in the file, the heading being 1 }
+        email: { type: string }
+        name: { type: string }
+        action: { type: string, enum: [create, update, unchanged, error] }
+        fields:
+          type: array
+          description: Fields that change
+          items: { type: string }
+        error: { type: string }
+
+    OnboardingTemplate:
+      type: object
+      required: [id, kind, name, description, taskCount, updatedAt]
+      properties:
+        id: { type: string, format: uuid }
+        kind: { type: string, enum: [onboarding, offboarding] }
+        name: { type: string }
+        description: { type: string }
+        taskCount: { type: integer }
+        updatedAt: { type: string, format: date-time }
+        tasks:
+          type: array
+          description: Only from getOnboardingTemplate, createOnboardingTemplate and updateOnboardingTemplate
+          items: { $ref: "#/components/schemas/OnboardingTemplateTask" }
+    OnboardingTemplateTask:
+      type: object
+      required: [title, description, assigneeRole, assigneePersonId, offsetDays]
+      properties:
+        title: { type: string, maxLength: 200 }
+        description: { type: string }
+        assigneeRole: { $ref: "#/components/schemas/AssigneeRole" }
+        assigneePersonId:
+          type: [string, "null"]
+          format: uuid
+          description: The person who does the task, when assigneeRole is other
+        assigneeName: { type: string }
+        offsetDays:
+          type: integer
+          minimum: -365
+          maximum: 365
+          description: Days after (negative, before) the start or end date
+    OnboardingTemplateInput:
+      type: object
+      required: [kind, name, description, tasks]
+      properties:
+        kind: { type: string, enum: [onboarding, offboarding] }
+        name: { type: string, maxLength: 200 }
+        description: { type: string }
+        tasks:
+          type: array
+          maxItems: 200
+          items: { $ref: "#/components/schemas/OnboardingTemplateTask" }
+    AssigneeRole:
+      type: string
+      enum: [hr, manager, person, other]
+      description: Who does a task. hr is any HR staff; manager is the person's manager; person is the person themselves; other is one named person.
+    OnboardingPerson:
+      type: object
+      required: [id, name, email, title, startDate, endDate]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        email: { type: string }
+        title: { type: string }
+        startDate: { type: [string, "null"], format: date }
+        endDate: { type: [string, "null"], format: date }
+    ChecklistPerson:
+      type: object
+      required: [id, name]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        email: { type: string }
+        title: { type: string }
+    Checklist:
+      type: object
+      required: [id, kind, name, anchorDate, person, taskCount, doneCount, nextDue, createdAt]
+      properties:
+        id: { type: string, format: uuid }
+        kind: { type: string, enum: [onboarding, offboarding] }
+        name: { type: string }
+        anchorDate:
+          type: string
+          format: date
+          description: The start date (onboarding) or end date (offboarding) the due dates count from
+        person: { $ref: "#/components/schemas/ChecklistPerson" }
+        taskCount: { type: integer }
+        doneCount: { type: integer }
+        nextDue:
+          type: [string, "null"]
+          format: date
+          description: Due date of the earliest open task
+        createdAt: { type: string, format: date-time }
+        canManage:
+          type: boolean
+          description: The caller may add, change and remove tasks (only with tasks)
+        tasks:
+          type: array
+          description: Only for a single checklist, not in the list
+          items: { $ref: "#/components/schemas/ChecklistTask" }
+    ChecklistTask:
+      type: object
+      required: [id, checklistId, title, description, assigneeRole, assignee, dueDate, done, doneAt, doneByName, canTick]
+      properties:
+        id: { type: string, format: uuid }
+        checklistId: { type: string, format: uuid }
+        title: { type: string }
+        description: { type: string }
+        assigneeRole: { $ref: "#/components/schemas/AssigneeRole" }
+        assignee:
+          description: Who does it; null for HR tasks and for manager tasks of a person without a manager
+          oneOf:
+            - $ref: "#/components/schemas/ChecklistPerson"
+            - type: "null"
+        dueDate: { type: string, format: date }
+        done: { type: boolean }
+        doneAt: { type: [string, "null"], format: date-time }
+        doneByName: { type: string }
+        canTick: { type: boolean, description: The caller may mark the task done or not done }
+    ChecklistTaskInput:
+      type: object
+      description: |
+        For a new task, title and dueDate are required and assigneeRole
+        defaults to hr. For a change, give only what changes.
+      properties:
+        title: { type: string, maxLength: 200 }
+        description: { type: string }
+        assigneeRole: { $ref: "#/components/schemas/AssigneeRole" }
+        assigneePersonId: { type: string, format: uuid, description: Required with assigneeRole other }
+        dueDate: { type: string, format: date }
+        done: { type: boolean }
+    CreateChecklistRequest:
+      type: object
+      required: [personId, templateId]
+      properties:
+        personId: { type: string, format: uuid }
+        templateId: { type: string, format: uuid }
+        anchorDate:
+          type: string
+          format: date
+          description: Defaults to the person's start date (onboarding) or end date (offboarding)
+        name: { type: string, description: Defaults to the template's name }
+    MyChecklistTask:
+      type: object
+      required: [id, checklistId, checklistName, kind, person, title, description, assigneeRole, dueDate]
+      properties:
+        id: { type: string, format: uuid }
+        checklistId: { type: string, format: uuid }
+        checklistName: { type: string }
+        kind: { type: string, enum: [onboarding, offboarding] }
+        person: { $ref: "#/components/schemas/ChecklistPerson" }
+        title: { type: string }
+        description: { type: string }
+        assigneeRole: { $ref: "#/components/schemas/AssigneeRole" }
+        dueDate: { type: string, format: date }
+    ReviewKind:
+      type: string
+      enum: [development, salary, follow_up]
+      description: Development review (medarbetarsamtal), salary review (lönesamtal) or follow-up (uppföljning)
+    ReviewStatus:
+      type: string
+      enum: [planned, held, cancelled]
+    ReviewSummary:
+      type: object
+      required: [id, personId, personName, holderName, kind, status, goalCount, updatedAt]
+      properties:
+        id: { type: string, format: uuid }
+        personId: { type: string, format: uuid }
+        personName: { type: string }
+        holderId: { type: string, format: uuid }
+        holderName: { type: string }
+        kind: { $ref: "#/components/schemas/ReviewKind" }
+        status: { $ref: "#/components/schemas/ReviewStatus" }
+        scheduledAt: { type: string, format: date-time }
+        goalCount: { type: integer }
+        updatedAt: { type: string, format: date-time }
+    Review:
+      allOf:
+        - $ref: "#/components/schemas/ReviewSummary"
+        - type: object
+          required: [preparation, notes, canManage, canPrepare, goals]
+          properties:
+            preparation: { type: string, description: The person's own preparation }
+            notes: { type: string, description: Notes shared with the person }
+            managerNotes: { type: string, description: Notes for managers and HR; left out for the person }
+            canManage: { type: boolean, description: The caller changes the review and writes notes }
+            canPrepare: { type: boolean, description: The caller is the person and writes the preparation }
+            goals:
+              type: array
+              description: Goals set in this review and the person's other open goals
+              items: { $ref: "#/components/schemas/Goal" }
+    CreateReviewRequest:
+      type: object
+      additionalProperties: false
+      required: [personId]
+      properties:
+        personId: { type: string, format: uuid }
+        kind: { $ref: "#/components/schemas/ReviewKind" }
+        scheduledAt: { type: string, format: date-time }
+        holderId: { type: string, description: HR only; empty for nobody }
+    UpdateReviewRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        kind: { $ref: "#/components/schemas/ReviewKind" }
+        status: { $ref: "#/components/schemas/ReviewStatus" }
+        holderId: { type: string }
+        scheduledAt: { type: string, description: RFC 3339 date and time, or empty }
+        preparation: { type: string }
+        notes: { type: string }
+        managerNotes: { type: string }
+    GoalStatus:
+      type: string
+      enum: [open, done, dropped]
+    Goal:
+      type: object
+      required: [id, personId, title, description, status, progress, updatedAt]
+      properties:
+        id: { type: string, format: uuid }
+        personId: { type: string, format: uuid }
+        reviewId: { type: string, format: uuid }
+        title: { type: string }
+        description: { type: string }
+        dueDate: { type: string, format: date }
+        status: { $ref: "#/components/schemas/GoalStatus" }
+        progress: { type: string, description: The person's comment on how it goes }
+        updatedAt: { type: string, format: date-time }
+    CreateGoalRequest:
+      type: object
+      additionalProperties: false
+      required: [personId, title]
+      properties:
+        personId: { type: string, format: uuid }
+        reviewId: { type: string, format: uuid }
+        title: { type: string }
+        description: { type: string }
+        dueDate: { type: string, description: YYYY-MM-DD or empty }
+    UpdateGoalRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        title: { type: string }
+        description: { type: string }
+        dueDate: { type: string, description: YYYY-MM-DD or empty }
+        status: { $ref: "#/components/schemas/GoalStatus" }
+        progress: { type: string }
+    PersonInvitation:
+      type: object
+      required: [linked, setupUrl, expiresAt, emailed]
+      properties:
+        linked: { type: boolean, description: An existing account with the email was linked; there is no link }
+        setupUrl: { type: string, description: One-time link where the person sets a password; empty when linked }
+        expiresAt: { type: [string, "null"], format: date-time }
+        emailed: { type: boolean, description: The link was emailed to the person }
+    AbsenceReport:
+      type: object
+      required: [from, to, scope, workDays, byKind, sickPercent, sickByUnit, followUp, absentToday, availableDays]
+      properties:
+        from: { type: string, format: date }
+        to: { type: string, format: date }
+        scope: { type: string, enum: [company, team] }
+        workDays: { type: integer, description: Working days in the period }
+        byKind:
+          type: array
+          items: { $ref: "#/components/schemas/AbsenceKindDays" }
+        sickPercent:
+          type: ["number", "null"]
+          description: Sick leave of employees (not consultants, not VAB) as a percentage of the working days they were employed
+        availableDays: { type: integer, description: Working days employees were employed in the period }
+        sickByUnit:
+          type: array
+          items: { $ref: "#/components/schemas/UnitSickness" }
+        followUp:
+          type: array
+          description: People with six or more sick periods in the twelve months up to `to`, or on sick leave of 15 days or more that has not ended
+          items: { $ref: "#/components/schemas/SickFlag" }
+        absentToday: { type: integer, description: People away today, any kind }
+    AbsenceKindDays:
+      type: object
+      required: [kind, label, days, people, periods]
+      properties:
+        kind: { type: string, enum: [vacation, sick, vab, parental, leave, other] }
+        label: { type: string }
+        days: { type: number }
+        people: { type: integer }
+        periods: { type: integer }
+    UnitSickness:
+      type: object
+      required: [key, label, employees, sickDays, sickPercent, availableDays]
+      properties:
+        key: { type: string }
+        label: { type: string }
+        employees: { type: integer }
+        sickDays: { type: number }
+        sickPercent: { type: ["number", "null"] }
+        availableDays: { type: integer }
+    SickFlag:
+      type: object
+      required: [personId, name, unit, periods]
+      properties:
+        personId: { type: string, format: uuid }
+        name: { type: string }
+        unit: { type: string }
+        periods: { type: integer }
+        ongoingSince: { type: string, format: date }

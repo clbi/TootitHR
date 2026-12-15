@@ -12,7 +12,7 @@ function fakeApi(routes: Record<string, unknown>, calls: Call[] = []) {
   const fetch = async (req: RequestInfo | URL) => {
     const r = req as Request
     const path = new URL(r.url).pathname.replace('/api/v1', '')
-    const body = r.method === 'GET' ? undefined : await r.text().then((t) => (t ? JSON.parse(t) : undefined))
+    const body = r.method === 'GET' || r.headers.get('Content-Type') === 'application/octet-stream' ? undefined : await r.text().then((t) => (t ? JSON.parse(t) : undefined))
     calls.push({ method: r.method, path, body })
     const key = r.method === 'GET' && path in routes ? path : `${r.method} ${path}`
     if (!(key in routes)) {
@@ -107,4 +107,27 @@ test('the organisation shows units with their head and people', async () => {
   expect(within(list).getByRole('link', { name: 'Ada Lovelace' })).toBeInTheDocument()
   expect(screen.getByText('Utan avdelning (1)')).toBeInTheDocument()
   expect(screen.queryByText('Ny avdelning')).not.toBeInTheDocument()
+})
+
+test('HR imports people after checking the file', async () => {
+  const preview = { applied: false, created: 1, updated: 0, unchanged: 0, failed: 0, units: ['Ekonomi'], ignoredColumns: [], rows: [{ line: 2, email: 'anna@example.com', name: 'Anna S', action: 'create', fields: ['email'] }] }
+  const calls: Call[] = []
+  renderAt('/people/import', { '/me': { ...me, hr: true }, 'POST /people/import': preview }, calls)
+  const input = await screen.findByLabelText('Fil')
+  fireEvent.change(input, { target: { files: [new File(['E-post\nanna@example.com\n'], 'p.csv', { type: 'text/csv' })] } })
+  expect(await screen.findByText(/1 nya/)).toHaveTextContent('Nya avdelningar: Ekonomi')
+  expect(screen.getByText('Anna S')).toBeInTheDocument()
+  fireEvent.click(screen.getByRole('button', { name: 'Importera 1 personer' }))
+  await screen.findByRole('button', { name: 'Importera 1 personer' })
+  const posts = calls.filter((c) => c.method === 'POST')
+  expect(posts).toHaveLength(2)
+})
+
+test('HR invites a person without an account', async () => {
+  const hrView = { ...ada, access: 'hr', hr: { notes: '', hasAccount: false } }
+  const invitation = { linked: false, setupUrl: 'https://hr.example.com/set-password#token=abc', expiresAt: '2026-12-22T10:00:00Z', emailed: true }
+  renderAt('/people/p1', { '/me': { ...me, hr: true }, '/people/p1': hrView, '/people': { people: [ada] }, 'POST /people/p1/invite': invitation })
+  fireEvent.click(await screen.findByRole('button', { name: 'Bjud in' }))
+  expect(await screen.findByLabelText('Länk')).toHaveValue(invitation.setupUrl)
+  expect(screen.getByText(/Inbjudan är skickad till ada@example.com/)).toBeInTheDocument()
 })

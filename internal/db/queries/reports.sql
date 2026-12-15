@@ -21,3 +21,17 @@ WITH RECURSIVE below (id, depth) AS (
     WHERE b.depth < 50
 )
 SELECT DISTINCT below.id::uuid FROM below;
+
+-- name: ReportAbsences :many
+-- Actual absence (approved or reported) that overlaps [from, to]. An open
+-- sick leave or VAB has no end date yet.
+SELECT a.id, a.person_id, a.kind, a.start_date, a.end_date, a.extent
+FROM absences a
+WHERE a.status IN ('approved', 'reported')
+  AND a.start_date <= @to_date::date
+  AND (a.end_date IS NULL OR a.end_date >= @from_date::date)
+ORDER BY a.start_date, a.person_id;
+
+-- name: PayrollIdentity :many
+-- Employee and personal identity numbers for the payroll exports (HR only).
+SELECT id, employee_number, personal_number FROM people;

@@ -37,7 +37,7 @@ möts bara i några listfiler där konflikter är triviala:
 
 | Spår | Innehåll | Go-paket | Webbmapp | Migreringar |
 |---|---|---|---|---|
-| 0 Plattform | Inloggning, roller, granskningslogg, backup, inställningar, GUI-ram, drift (Fly.io), CI/CD | `auth`, `audit`, `backup`, `settings`, ... | `web/src/platform`, `web/src/ui` | 00001–00099 |
+| 0 Plattform | Inloggning, roller, granskningslogg, backup, inställningar, GUI-ram, drift (Proxmox), CI/CD | `auth`, `audit`, `backup`, `settings`, ... | `web/src/platform`, `web/src/ui` | 00001–00099 |
 | 1 Personer och organisation | Personregister, anställning/uppdrag, avdelningar och organisationsträd, chef, personalkatalog, min profil, import från CSV/Excel | `internal/people` | `web/src/people` | 00100–00199 |
 | 2 Frånvaro | Frånvarotyper, ansökan och attest, semestersaldo, kalender, sjukanmälan, VAB | `internal/absence` | `web/src/absence` | 00200–00299 |
 | 3 On- och offboarding | Mallar, checklistor per person, uppgifter, påminnelser via e-post | `internal/onboarding` | `web/src/onboarding` | 00300–00399 |
@@ -74,8 +74,11 @@ respektive `npm run gen:api` igen efter merge av `main`.
 
 ## Drift
 
-Produktionen körs på Fly.io i Stockholm (`arn`) med Postgres i samma
-region, se [deploy/fly.md](deploy/fly.md). Adressen blir
-`https://hr.tootit.se` när DNS pekar dit. Backup tas varje natt, krypterad,
-till en S3-bucket (Tigris på Fly.io). Varje merge till `main` bygger en ny
-image och driftsätter den.
+Produktionen körs på den egna Proxmox-servern, på samma sätt som Fidma, se
+[deploy/proxmox.md](deploy/proxmox.md): imagen `ghcr.io/clbi/tootithr:main`
+körs direkt som en LXC (CT 221) och Postgres i en egen Debian-LXC (CT 222).
+Den befintliga Caddy-servern tar emot `https://hr.tootit.se`. Varje merge
+till `main` bygger en ny image när CI är grönt, och en timer på
+Proxmox-värden hämtar den inom tio minuter, tar en snapshot av databasen och
+byter container. TootitHR tar krypterad backup varje natt till en mapp på
+värden, och Proxmox backup-jobb tar databascontainern.

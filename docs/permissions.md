@@ -29,3 +29,19 @@ Rules:
   managers' notes are never shown to the person. Goals are kept up to date
   by the person, their managers and HR. The audit log names the changed
   fields of reviews and goals, never their texts.
+
+## Person register fields
+
+`internal/people` decides which parts of a person the API sends, from
+`people.Access`:
+
+| Part | Fields | Seen by |
+|---|---|---|
+| Directory | name, work email and phone, title, unit, manager, location, employment type, status | everyone signed in (former staff: HR and managers only) |
+| `employment` | employee number, consultant company, start and end date, emergency contact | managers above the person, the person, HR |
+| `private` | personal identity number, birth date, private email and phone, address, bank account | the person and HR |
+| `hr` | HR notes, whether the person has an account | HR |
+
+A person changes their own work phone, emergency contact and private
+contact details, address and bank account; everything else is changed by
+HR. The audit log names the changed fields, never their values.

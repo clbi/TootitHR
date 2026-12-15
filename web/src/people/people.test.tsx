@@ -122,3 +122,12 @@ test('HR imports people after checking the file', async () => {
   const posts = calls.filter((c) => c.method === 'POST')
   expect(posts).toHaveLength(2)
 })
+
+test('HR invites a person without an account', async () => {
+  const hrView = { ...ada, access: 'hr', hr: { notes: '', hasAccount: false } }
+  const invitation = { linked: false, setupUrl: 'https://hr.example.com/set-password#token=abc', expiresAt: '2026-12-22T10:00:00Z', emailed: true }
+  renderAt('/people/p1', { '/me': { ...me, hr: true }, '/people/p1': hrView, '/people': { people: [ada] }, 'POST /people/p1/invite': invitation })
+  fireEvent.click(await screen.findByRole('button', { name: 'Bjud in' }))
+  expect(await screen.findByLabelText('Länk')).toHaveValue(invitation.setupUrl)
+  expect(screen.getByText(/Inbjudan är skickad till ada@example.com/)).toBeInTheDocument()
+})

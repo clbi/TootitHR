@@ -42,6 +42,7 @@ func Register(r platform.Router, d platform.Deps) []platform.Job {
 	r.HandleAPI("GET /api/v1/people/me", s.handleMe)
 	r.HandleAPI("GET /api/v1/people/{personId}", s.handleGet)
 	r.HandleAPI("PATCH /api/v1/people/{personId}", s.handleUpdate)
+	r.HandleAPI("POST /api/v1/people/{personId}/invite", s.handleInvite)
 	r.HandleAPI("GET /api/v1/org-units", s.handleListUnits)
 	r.HandleAPI("POST /api/v1/org-units", s.handleCreateUnit)
 	r.HandleAPI("PATCH /api/v1/org-units/{unitId}", s.handleUpdateUnit)

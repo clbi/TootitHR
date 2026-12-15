@@ -577,6 +577,31 @@ paths:
         "404": { $ref: "#/components/responses/NotFound" }
         "409": { $ref: "#/components/responses/Conflict" }
 
+  /people/{personId}/invite:
+    parameters:
+      - $ref: "#/components/parameters/PersonId"
+    post:
+      tags: [people]
+      operationId: invitePerson
+      summary: Give a person an account to sign in with (HR)
+      description: >-
+        Makes a user with the person's work email and a one-time link where
+        they choose a password, emailed to them when mail is set up. When a
+        user with that email exists already, it is linked to the person
+        instead. With single sign-on no invitation is needed: the account
+        is made and linked the first time the person signs in.
+      x-tootithr-ticket: PE-04
+      responses:
+        "200":
+          description: Invited or linked
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PersonInvitation" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+
   /org-units:
     get:
       tags: [org-units]
@@ -2444,3 +2469,11 @@ components:
         dueDate: { type: string, description: YYYY-MM-DD or empty }
         status: { $ref: "#/components/schemas/GoalStatus" }
         progress: { type: string }
+    PersonInvitation:
+      type: object
+      required: [linked, setupUrl, expiresAt, emailed]
+      properties:
+        linked: { type: boolean, description: An existing account with the email was linked; there is no link }
+        setupUrl: { type: string, description: One-time link where the person sets a password; empty when linked }
+        expiresAt: { type: [string, "null"], format: date-time }
+        emailed: { type: boolean, description: The link was emailed to the person }

@@ -411,6 +411,28 @@ export interface paths {
         patch: operations["updatePerson"];
         trace?: never;
     };
+    "/people/{personId}/invite": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                personId: components["parameters"]["PersonId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Give a person an account to sign in with (HR)
+         * @description Makes a user with the person's work email and a one-time link where they choose a password, emailed to them when mail is set up. When a user with that email exists already, it is linked to the person instead. With single sign-on no invitation is needed: the account is made and linked the first time the person signs in.
+         */
+        post: operations["invitePerson"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/org-units": {
         parameters: {
             query?: never;
@@ -1819,6 +1841,16 @@ export interface components {
             status?: components["schemas"]["GoalStatus"];
             progress?: string;
         };
+        PersonInvitation: {
+            /** @description An existing account with the email was linked; there is no link */
+            linked: boolean;
+            /** @description One-time link where the person sets a password; empty when linked */
+            setupUrl: string;
+            /** Format: date-time */
+            expiresAt: string | null;
+            /** @description The link was emailed to the person */
+            emailed: boolean;
+        };
     };
     responses: {
         /** @description The request is malformed or a value is invalid (code bad_request or invalid) */
@@ -2552,6 +2584,32 @@ export interface operations {
                 };
             };
             400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    invitePerson: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                personId: components["parameters"]["PersonId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Invited or linked */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PersonInvitation"];
+                };
+            };
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];

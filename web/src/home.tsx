@@ -7,6 +7,7 @@
 import type { ComponentType } from 'react'
 import type { Me } from './lib/api.ts'
 import { HeadcountCard, NewColleaguesCard } from './reports/HomeCards.tsx'
+import { UpcomingReviewsCard } from './reviews/HomeCards.tsx'
 
 export type HomeCard = {
   id: string
@@ -17,4 +18,5 @@ export type HomeCard = {
 export const homeCards: HomeCard[] = [
   { id: 'reports.headcount', component: HeadcountCard },
   { id: 'reports.new-colleagues', component: NewColleaguesCard },
+  { id: 'reviews.upcoming', component: UpcomingReviewsCard },
 ]

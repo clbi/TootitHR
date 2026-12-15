@@ -24,3 +24,8 @@ Rules:
   (not HR only); a manager's uploads for a report are visible to managers
   and the person. HR and the uploader delete; HR renames and changes the
   visibility. Every download is written to the audit log.
+- Reviews are planned and changed by the person's managers and HR. The
+  person writes their preparation; the notes are shared with them; the
+  managers' notes are never shown to the person. Goals are kept up to date
+  by the person, their managers and HR. The audit log names the changed
+  fields of reviews and goals, never their texts.

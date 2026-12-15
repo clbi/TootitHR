@@ -531,6 +531,120 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/reviews": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Reviews the caller may see, latest first
+         * @description HR sees every review; others see their own and those of their
+         *     reports. With `personId`, one person's reviews (404 for a person the
+         *     caller may not see).
+         */
+        get: operations["listReviews"];
+        put?: never;
+        /**
+         * Plan a review (managers and HR)
+         * @description A manager holds the reviews they plan. HR may name the holder; it
+         *     defaults to the person's manager.
+         */
+        post: operations["createReview"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/reviews/people": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Persons the caller can plan reviews for
+         * @description The caller's reports; everyone for HR.
+         */
+        get: operations["listReviewPeople"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/reviews/{reviewId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                reviewId: string;
+            };
+            cookie?: never;
+        };
+        /** A review with its notes and the person's goals */
+        get: operations["getReview"];
+        put?: never;
+        post?: never;
+        /** Delete a review (managers and HR); its goals stay */
+        delete: operations["deleteReview"];
+        options?: never;
+        head?: never;
+        /**
+         * Change a review or write its notes
+         * @description Managers and HR change kind, status, time and notes; HR also the
+         *     holder. The person writes `preparation` and nothing else. An empty
+         *     `scheduledAt` or `holderId` clears it.
+         */
+        patch: operations["updateReview"];
+        trace?: never;
+    };
+    "/goals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A person's goals, open ones first
+         * @description Without `personId`, the caller's own goals.
+         */
+        get: operations["listGoals"];
+        put?: never;
+        /** Add a goal for a person (the person, their managers or HR) */
+        post: operations["createGoal"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/goals/{goalId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                goalId: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete a goal */
+        delete: operations["deleteGoal"];
+        options?: never;
+        head?: never;
+        /** Change a goal or report progress */
+        patch: operations["updateGoal"];
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -945,6 +1059,100 @@ export interface components {
             email: string;
             /** @description The caller themselves */
             self: boolean;
+        };
+        /**
+         * @description Development review (medarbetarsamtal), salary review (lönesamtal) or follow-up (uppföljning)
+         * @enum {string}
+         */
+        ReviewKind: "development" | "salary" | "follow_up";
+        /** @enum {string} */
+        ReviewStatus: "planned" | "held" | "cancelled";
+        ReviewSummary: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            personId: string;
+            personName: string;
+            /** Format: uuid */
+            holderId?: string;
+            holderName: string;
+            kind: components["schemas"]["ReviewKind"];
+            status: components["schemas"]["ReviewStatus"];
+            /** Format: date-time */
+            scheduledAt?: string;
+            goalCount: number;
+            /** Format: date-time */
+            updatedAt: string;
+        };
+        Review: components["schemas"]["ReviewSummary"] & {
+            /** @description The person's own preparation */
+            preparation: string;
+            /** @description Notes shared with the person */
+            notes: string;
+            /** @description Notes for managers and HR; left out for the person */
+            managerNotes?: string;
+            /** @description The caller changes the review and writes notes */
+            canManage: boolean;
+            /** @description The caller is the person and writes the preparation */
+            canPrepare: boolean;
+            /** @description Goals set in this review and the person's other open goals */
+            goals: components["schemas"]["Goal"][];
+        };
+        CreateReviewRequest: {
+            /** Format: uuid */
+            personId: string;
+            kind?: components["schemas"]["ReviewKind"];
+            /** Format: date-time */
+            scheduledAt?: string;
+            /** @description HR only; empty for nobody */
+            holderId?: string;
+        };
+        UpdateReviewRequest: {
+            kind?: components["schemas"]["ReviewKind"];
+            status?: components["schemas"]["ReviewStatus"];
+            holderId?: string;
+            /** @description RFC 3339 date and time */
+            scheduledAt?: string;
+            preparation?: string;
+            notes?: string;
+            managerNotes?: string;
+        };
+        /** @enum {string} */
+        GoalStatus: "open" | "done" | "dropped";
+        Goal: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            personId: string;
+            /** Format: uuid */
+            reviewId?: string;
+            title: string;
+            description: string;
+            /** Format: date */
+            dueDate?: string;
+            status: components["schemas"]["GoalStatus"];
+            /** @description The person's comment on how it goes */
+            progress: string;
+            /** Format: date-time */
+            updatedAt: string;
+        };
+        CreateGoalRequest: {
+            /** Format: uuid */
+            personId: string;
+            /** Format: uuid */
+            reviewId?: string;
+            title: string;
+            description?: string;
+            /** @description YYYY-MM-DD or empty */
+            dueDate?: string;
+        };
+        UpdateGoalRequest: {
+            title?: string;
+            description?: string;
+            /** @description YYYY-MM-DD or empty */
+            dueDate?: string;
+            status?: components["schemas"]["GoalStatus"];
+            progress?: string;
         };
     };
     responses: {
@@ -1941,6 +2149,260 @@ export interface operations {
                 };
             };
             401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    listReviews: {
+        parameters: {
+            query?: {
+                personId?: string;
+                status?: components["schemas"]["ReviewStatus"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        reviews: components["schemas"]["ReviewSummary"][];
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    createReview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateReviewRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Review"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    listReviewPeople: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        people: components["schemas"]["PersonRef"][];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+        };
+    };
+    getReview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                reviewId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Review"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    deleteReview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                reviewId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Deleted */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    updateReview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                reviewId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateReviewRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Review"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    listGoals: {
+        parameters: {
+            query?: {
+                personId?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        goals: components["schemas"]["Goal"][];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    createGoal: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateGoalRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Goal"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    deleteGoal: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                goalId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Deleted */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            404: components["responses"]["NotFound"];
+        };
+    };
+    updateGoal: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                goalId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateGoalRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Goal"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
             404: components["responses"]["NotFound"];
         };
     };

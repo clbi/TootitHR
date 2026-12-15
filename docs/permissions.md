@@ -19,3 +19,8 @@ Rules:
 - Sensitive fields (personal identity number, salary, bank account, health
   related absence notes) are shown only to HR and the person themselves.
 - Admins and HR read the audit log.
+- Documents have a visibility: the person and HR (default), also the
+  person's managers, or HR only. The person uploads their own documents
+  (not HR only); a manager's uploads for a report are visible to managers
+  and the person. HR and the uploader delete; HR renames and changes the
+  visibility. Every download is written to the audit log.

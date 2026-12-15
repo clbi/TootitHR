@@ -113,9 +113,3 @@ jobs:
     uses: ./.github/workflows/release.yml
     secrets: inherit
 
-  # Deploy main to production on Fly.io when every check passed.
-  deploy:
-    needs: [web, go, sqlc, image]
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    uses: ./.github/workflows/deploy-fly.yml
-    secrets: inherit

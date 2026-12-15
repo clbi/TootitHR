@@ -34,6 +34,7 @@ tags:
   - name: auth
   - name: users
   - name: admin
+  - name: reports
   - name: people
   - name: org-units
 
@@ -362,6 +363,83 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/AuditLog" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+
+  /reports/headcount:
+    get:
+      tags: [reports]
+      operationId: getHeadcount
+      summary: Staff statistics on a day (HR for the company, managers for their reports)
+      x-tootithr-ticket: R-01
+      parameters:
+        - name: date
+          in: query
+          description: The day, YYYY-MM-DD; today in Stockholm by default
+          schema: { type: string, format: date }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Headcount" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+
+  /reports/new-colleagues:
+    get:
+      tags: [reports]
+      operationId: listNewColleagues
+      summary: People who started in the last 30 days or start in the next 30
+      x-tootithr-ticket: R-01
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [people]
+                properties:
+                  people:
+                    type: array
+                    items: { $ref: "#/components/schemas/StaffChange" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+
+  /reports/staff-export:
+    get:
+      tags: [reports]
+      operationId: exportStaff
+      summary: Staff list of a month for payroll, as Excel or CSV (HR)
+      description: |
+        Everyone who works for the company some day of the month, with
+        employment type, unit, manager, start and end date and whether they
+        start or end during the month. CSV uses semicolons and a byte order
+        mark so that Excel opens it directly. Every export is written to the
+        audit log.
+      x-tootithr-ticket: R-02
+      parameters:
+        - name: month
+          in: query
+          description: YYYY-MM; the current month by default
+          schema: { type: string, pattern: "^[0-9]{4}-[0-9]{2}$" }
+        - name: format
+          in: query
+          schema: { type: string, enum: [xlsx, csv], default: xlsx }
+        - name: consultants
+          in: query
+          description: Include consultants (they are left out by default)
+          schema: { type: boolean, default: false }
+      responses:
+        "200":
+          description: The file
+          content:
+            application/vnd.openxmlformats-officedocument.spreadsheetml.sheet:
+              schema: { type: string, format: binary }
+            text/csv:
+              schema: { type: string }
+        "400": { $ref: "#/components/responses/BadRequest" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
 
@@ -835,6 +913,54 @@ components:
         details: { type: object, additionalProperties: true }
         ip: { type: string }
 
+    Headcount:
+      type: object
+      required: [asOf, scope, total, employees, consultants, byEmploymentType, byUnit, joined12m, left12m, turnoverPercent, upcomingStarts, upcomingEnds]
+      properties:
+        asOf: { type: string, format: date }
+        scope:
+          type: string
+          enum: [company, team]
+          description: The whole company (HR) or everyone below the caller in the reporting line
+        total: { type: integer, description: People who work for the company on asOf }
+        employees: { type: integer }
+        consultants: { type: integer }
+        byEmploymentType:
+          type: array
+          items: { $ref: "#/components/schemas/ReportCount" }
+        byUnit:
+          type: array
+          description: Largest first; key is empty for people without a unit
+          items: { $ref: "#/components/schemas/ReportCount" }
+        joined12m: { type: integer, description: Started in the twelve months up to asOf }
+        left12m: { type: integer, description: Had their last day in the twelve months before asOf }
+        turnoverPercent:
+          type: ["number", "null"]
+          description: Employees (not consultants) who left in the last twelve months, as a percentage of the average number of employees
+        upcomingStarts:
+          type: array
+          description: Start in the 30 days after asOf
+          items: { $ref: "#/components/schemas/StaffChange" }
+        upcomingEnds:
+          type: array
+          description: Have their last day within 30 days from asOf
+          items: { $ref: "#/components/schemas/StaffChange" }
+    ReportCount:
+      type: object
+      required: [key, label, count]
+      properties:
+        key: { type: string }
+        label: { type: string }
+        count: { type: integer }
+    StaffChange:
+      type: object
+      required: [personId, name, title, unit, date]
+      properties:
+        personId: { type: string, format: uuid }
+        name: { type: string }
+        title: { type: string }
+        unit: { type: string }
+        date: { type: string, format: date }
     PersonList:
       type: object
       required: [people]

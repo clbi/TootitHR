@@ -3,7 +3,7 @@ import { Link } from '@tanstack/react-router'
 import { useState } from 'react'
 import { formatDate } from '../lib/format.ts'
 import { Card, ErrorText } from '../ui/ui.tsx'
-import { useHeadcount, useNewColleagues } from './api.ts'
+import { formatNumber, useAbsenceReport, useHeadcount, useNewColleagues } from './api.ts'
 
 /** Who started recently or starts soon. Everyone sees it. */
 export function NewColleaguesCard() {
@@ -60,6 +60,30 @@ export function HeadcountCard() {
           Närmaste 30 dagarna: {d.upcomingStarts.length} börjar, {d.upcomingEnds.length} slutar.
         </p>
       )}
+    </Card>
+  )
+}
+
+/** Absence at a glance, for HR (the company) and managers (their team). */
+export function AbsenceCard() {
+  const a = useAbsenceReport()
+  if (a.isPending || a.data === null) return null
+  if (a.error) return <Card title="Frånvaro"><ErrorText error={a.error} /></Card>
+  const d = a.data
+  return (
+    <Card
+      title="Frånvaro"
+      actions={
+        <Link to="/reports" className="text-sm text-brand-700 hover:underline">
+          Rapporter
+        </Link>
+      }
+    >
+      <dl className="grid grid-cols-3 gap-2 text-center">
+        <Stat label="Borta i dag" value={d.absentToday} />
+        <Stat label="Sjukfrånvaro i år" value={formatNumber(d.sickPercent, ' %')} />
+        <Stat label="Att följa upp" value={d.followUp.length} />
+      </dl>
     </Card>
   )
 }

@@ -1,0 +1,54 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Inter Variable", "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+
+  /* Brand: a deep petrol blue, with pale blue tints for selected and
+     highlighted surfaces. 600 is the main action color. */
+  --color-brand-50: oklch(0.97 0.012 224);
+  --color-brand-100: oklch(0.94 0.022 226);
+  --color-brand-200: oklch(0.88 0.035 227);
+  --color-brand-300: oklch(0.78 0.05 228);
+  --color-brand-400: oklch(0.64 0.06 229);
+  --color-brand-500: oklch(0.5 0.065 230);
+  --color-brand-600: oklch(0.345 0.052 230);
+  --color-brand-700: oklch(0.29 0.045 229);
+  --color-brand-800: oklch(0.25 0.038 228);
+  --color-brand-900: oklch(0.21 0.03 226);
+  --color-brand-950: oklch(0.17 0.024 226);
+
+  /* Neutrals lean towards the brand hue, so text, borders and surfaces
+     read as one calm palette; body text is close to the brand color. */
+  --color-slate-50: oklch(0.977 0.005 225);
+  --color-slate-100: oklch(0.953 0.008 225);
+  --color-slate-200: oklch(0.912 0.011 225);
+  --color-slate-300: oklch(0.85 0.015 226);
+  --color-slate-400: oklch(0.7 0.021 227);
+  --color-slate-500: oklch(0.56 0.027 228);
+  --color-slate-600: oklch(0.47 0.033 229);
+  --color-slate-700: oklch(0.41 0.04 230);
+  --color-slate-800: oklch(0.37 0.046 230);
+  --color-slate-900: oklch(0.33 0.05 230);
+  --color-slate-950: oklch(0.23 0.031 226);
+
+  /* Crisp, nearly square corners and flat surfaces. */
+  --radius-sm: 0.125rem;
+  --radius-md: 0.25rem;
+  --radius-lg: 0.375rem;
+  --radius-xl: 0.5rem;
+  --shadow-sm: 0 1px 2px 0 oklch(0.33 0.05 230 / 0.06);
+  --shadow-md: 0 4px 10px -2px oklch(0.33 0.05 230 / 0.1);
+  --shadow-lg: 0 10px 24px -6px oklch(0.33 0.05 230 / 0.14);
+  --shadow-xl: 0 18px 36px -10px oklch(0.33 0.05 230 / 0.18);
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  @apply bg-slate-50 text-slate-900 antialiased;
+}
+

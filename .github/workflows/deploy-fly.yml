@@ -1,0 +1,49 @@
+name: Deploy to Fly.io
+
+# Deploys main to production on Fly.io (fly.toml). ci.yml calls this after
+# every push to main once all checks are green; it can also be run by hand.
+# Needs the repository secret FLY_API_TOKEN; without it the job is skipped
+# and CI stays green. One-time setup: docs/deploy/fly.md.
+
+on:
+  workflow_call:
+    secrets:
+      FLY_API_TOKEN:
+        required: false
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-fly
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
+    steps:
+      - name: Skip without a Fly token
+        if: env.FLY_API_TOKEN == ''
+        run: echo "::notice::FLY_API_TOKEN is not set; skipping the deploy (see docs/deploy/fly.md)."
+      - uses: actions/checkout@v4
+        if: env.FLY_API_TOKEN != ''
+      - uses: superfly/flyctl-actions/setup-flyctl@v1
+        if: env.FLY_API_TOKEN != ''
+      - name: Deploy
+        if: env.FLY_API_TOKEN != ''
+        run: |
+          flyctl deploy --remote-only --wait-timeout 300 \
+            --build-arg VERSION="${GITHUB_SHA::12}" \
+            --build-arg COMMIT="$GITHUB_SHA" \
+            --build-arg BUILD_TIME="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+      - name: Check that production is ready
+        if: env.FLY_API_TOKEN != ''
+        run: |
+          for i in $(seq 1 30); do
+            curl -fsS https://tootithr.fly.dev/readyz && exit 0
+            sleep 2
+          done
+          exit 1

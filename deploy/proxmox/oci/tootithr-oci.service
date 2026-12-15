@@ -1,0 +1,9 @@
+[Unit]
+Description=Update the TootitHR LXC to the newest OCI image
+After=pve-cluster.service network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+Environment=CONFIG=/etc/tootithr/oci.conf
+ExecStart=/usr/local/sbin/tootithr-oci.sh

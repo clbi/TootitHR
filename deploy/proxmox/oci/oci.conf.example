@@ -1,0 +1,45 @@
+# Settings for tootithr-oci.sh on the Proxmox host. Copy to /etc/tootithr/oci.conf.
+# Guide: docs/deploy/proxmox.md.
+
+# Container id TootitHR gets. The script destroys and recreates this container
+# on every update, so use it for nothing else.
+CTID=221
+CT_HOSTNAME=tootithr
+
+# Image to run. main follows the main branch; pin a version with
+# ghcr.io/clbi/tootithr:sha-<full commit hash>.
+IMAGE=ghcr.io/clbi/tootithr:main
+
+# Storage for the pulled image (needs content type "Container template")
+# and for the container's root disk.
+TEMPLATE_STORAGE=local
+ROOTFS_STORAGE=local-lvm
+ROOTFS_SIZE_GB=2
+
+CORES=1
+MEMORY_MB=256
+
+# Network. Keep HWADDR fixed so a DHCP reservation gives the same address
+# after every update; or set IP to a static address such as 192.168.1.50/24
+# together with GATEWAY. Caddy proxies to this address on port 8080.
+BRIDGE=vmbr0
+HWADDR=BC:24:11:F1:D0:01
+IP=dhcp
+GATEWAY=
+
+# Start after the database container at boot (Proxmox startup order).
+STARTUP=order=2,up=10
+
+# Folder on the host bind-mounted at /data, for TootitHR's own encrypted
+# backups (TOOTITHR_BACKUP_DIR=/data/backups). Survives updates. Put it on
+# other storage than the database if you can.
+DATA_DIR=/srv/tootithr/data
+
+# The Postgres container. Each update snapshots it first and keeps the
+# newest DB_SNAPSHOTS_KEEP of those snapshots. Needs storage that supports
+# snapshots (local-lvm, ZFS). Leave empty to skip.
+DB_CTID=222
+DB_SNAPSHOTS_KEEP=5
+
+# Environment for TootitHR: KEY=value lines, see tootithr.env.example.
+ENV_FILE=/etc/tootithr/tootithr.env

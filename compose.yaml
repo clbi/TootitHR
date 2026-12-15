@@ -1,0 +1,36 @@
+# Local development and demo: Postgres plus TootitHR built from source.
+#   docker compose up -d postgres   database only (make db), for `make run`
+#   docker compose --profile app up --build   everything, on http://localhost:8080
+name: tootithr
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: tootithr
+      POSTGRES_PASSWORD: tootithr
+      POSTGRES_DB: tootithr
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U tootithr"]
+      interval: 2s
+      retries: 20
+
+  tootithr:
+    build: .
+    profiles: [app]
+    environment:
+      TOOTITHR_DATABASE_URL: postgres://tootithr:tootithr@postgres:5432/tootithr?sslmode=disable
+      TOOTITHR_BASE_URL: http://localhost:8080
+      TOOTITHR_LOG_FORMAT: text
+    ports:
+      - "8080:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+volumes:
+  pgdata:

@@ -9,6 +9,7 @@ import (
 	"github.com/clbi/tootithr/internal/people"
 	"github.com/clbi/tootithr/internal/platform"
 	"github.com/clbi/tootithr/internal/reports"
+	"github.com/clbi/tootithr/internal/reviews"
 )
 
 // All are the modules, in the order their routes are registered.
@@ -18,6 +19,7 @@ var All = []platform.Module{
 	documents.Register,
 	reports.Register,
 	onboarding.Register,
+	reviews.Register,
 }
 
 // Register registers every module and returns their background jobs.

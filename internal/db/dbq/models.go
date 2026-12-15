@@ -112,6 +112,20 @@ type DocumentContent struct {
 	Data       []byte    `json:"data"`
 }
 
+type Goal struct {
+	ID          uuid.UUID     `json:"id"`
+	PersonID    uuid.UUID     `json:"personId"`
+	ReviewID    uuid.NullUUID `json:"reviewId"`
+	Title       string        `json:"title"`
+	Description string        `json:"description"`
+	DueDate     pgtype.Date   `json:"dueDate"`
+	Status      string        `json:"status"`
+	Progress    string        `json:"progress"`
+	CreatedBy   uuid.NullUUID `json:"createdBy"`
+	CreatedAt   time.Time     `json:"createdAt"`
+	UpdatedAt   time.Time     `json:"updatedAt"`
+}
+
 type LoginFailure struct {
 	Key string    `json:"key"`
 	At  time.Time `json:"at"`
@@ -192,6 +206,21 @@ type Person struct {
 	City             string        `json:"city"`
 	BankAccount      string        `json:"bankAccount"`
 	HrNotes          string        `json:"hrNotes"`
+}
+
+type Review struct {
+	ID           uuid.UUID     `json:"id"`
+	PersonID     uuid.UUID     `json:"personId"`
+	HolderID     uuid.NullUUID `json:"holderId"`
+	Kind         string        `json:"kind"`
+	Status       string        `json:"status"`
+	ScheduledAt  *time.Time    `json:"scheduledAt"`
+	Preparation  string        `json:"preparation"`
+	Notes        string        `json:"notes"`
+	ManagerNotes string        `json:"managerNotes"`
+	CreatedBy    uuid.NullUUID `json:"createdBy"`
+	CreatedAt    time.Time     `json:"createdAt"`
+	UpdatedAt    time.Time     `json:"updatedAt"`
 }
 
 type Session struct {

@@ -34,6 +34,7 @@ tags:
   - name: auth
   - name: users
   - name: admin
+  - name: absence
   - name: reports
   - name: people
   - name: org-units
@@ -772,6 +773,273 @@ paths:
         "401": { $ref: "#/components/responses/Unauthorized" }
         "404": { $ref: "#/components/responses/NotFound" }
 
+  /absence/kinds:
+    get:
+      tags: [absence]
+      operationId: listAbsenceKinds
+      summary: The kinds of absence and their rules
+      x-tootithr-ticket: A-01
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/AbsenceKind" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+  /absence/holidays:
+    get:
+      tags: [absence]
+      operationId: listHolidays
+      summary: Days off besides weekends in a year (Swedish public holidays and the usual eves)
+      x-tootithr-ticket: A-01
+      parameters:
+        - name: year
+          in: query
+          description: Defaults to this year
+          schema: { type: integer }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/Holiday" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+  /absences:
+    get:
+      tags: [absence]
+      operationId: listAbsences
+      summary: Absences that share a day with a date range
+      description: |
+        `scope=self` (default) lists the caller's own; `team` the caller's and
+        those of everyone below them in the reporting line (everyone for HR);
+        `all` everyone's (HR only). `personId` lists one person's, for their
+        manager, themselves or HR. Notes of health-related kinds are empty
+        unless the caller is the person or HR.
+      x-tootithr-ticket: A-01
+      parameters:
+        - name: scope
+          in: query
+          schema: { type: string, enum: [self, team, all], default: self }
+        - name: personId
+          in: query
+          schema: { type: string, format: uuid }
+        - name: from
+          in: query
+          description: First day (default the first of this month)
+          schema: { type: string, format: date }
+        - name: to
+          in: query
+          description: Last day (default three months from today; at most about a year after from)
+          schema: { type: string, format: date }
+        - name: status
+          in: query
+          description: Comma-separated statuses to include
+          schema: { type: string }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AbsenceList" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    post:
+      tags: [absence]
+      operationId: createAbsence
+      summary: Request or report an absence
+      description: |
+        Kinds that need approval start as `pending` and email the manager;
+        sick leave and VAB are `reported` and the manager is told. Persons
+        request their own; a manager may report sick leave or VAB for a
+        report; HR registers any absence for anyone, approved at once when it
+        is for someone else. Overlapping an active absence is a conflict.
+      x-tootithr-ticket: A-01
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CreateAbsenceRequest" }
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Absence" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+  /absences/{absenceId}:
+    parameters:
+      - $ref: "#/components/parameters/AbsenceId"
+    get:
+      tags: [absence]
+      operationId: getAbsence
+      summary: One absence
+      x-tootithr-ticket: A-01
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Absence" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /absences/{absenceId}/decision:
+    parameters:
+      - $ref: "#/components/parameters/AbsenceId"
+    post:
+      tags: [absence]
+      operationId: decideAbsence
+      summary: Approve or reject a request (the person's manager or HR, never the person)
+      description: The person is told by email.
+      x-tootithr-ticket: A-01
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/AbsenceDecision" }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Absence" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+  /absences/{absenceId}/cancel:
+    parameters:
+      - $ref: "#/components/parameters/AbsenceId"
+    post:
+      tags: [absence]
+      operationId: cancelAbsence
+      summary: Cancel an absence (the person before it starts, HR at any time)
+      x-tootithr-ticket: A-01
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Absence" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+  /absences/{absenceId}/end:
+    parameters:
+      - $ref: "#/components/parameters/AbsenceId"
+    post:
+      tags: [absence]
+      operationId: endAbsence
+      summary: Set the last day of an ongoing sick leave or VAB (back at work)
+      x-tootithr-ticket: A-01
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [endDate]
+              properties:
+                endDate: { type: string, format: date, description: The last day away }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Absence" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+  /absence/approvals:
+    get:
+      tags: [absence]
+      operationId: listAbsenceApprovals
+      summary: Requests waiting for the caller's decision (their reports', or all for HR)
+      x-tootithr-ticket: A-01
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [absences]
+                properties:
+                  absences:
+                    type: array
+                    items: { $ref: "#/components/schemas/Absence" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+  /absence/balance:
+    get:
+      tags: [absence]
+      operationId: getVacationBalance
+      summary: Vacation days of a person in a year (default the caller, this year)
+      x-tootithr-ticket: A-01
+      parameters:
+        - name: personId
+          in: query
+          schema: { type: string, format: uuid }
+        - name: year
+          in: query
+          schema: { type: integer }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/VacationBalance" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /absence/balance/{personId}/{year}:
+    parameters:
+      - name: personId
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+      - name: year
+        in: path
+        required: true
+        schema: { type: integer }
+    put:
+      tags: [absence]
+      operationId: setVacationBalance
+      summary: Set a person's vacation entitlement and carried-over days for a year (HR)
+      x-tootithr-ticket: A-01
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [entitledDays, carriedDays]
+              properties:
+                entitledDays: { type: integer, minimum: 0, maximum: 100 }
+                carriedDays: { type: integer, minimum: 0, maximum: 200 }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/VacationBalance" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
   /reviews:
     get:
       tags: [reviews]
@@ -997,6 +1265,11 @@ components:
       schema: { type: string, format: uuid }
     UnitId:
       name: unitId
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+    AbsenceId:
+      name: absenceId
       in: path
       required: true
       schema: { type: string, format: uuid }
@@ -1503,6 +1776,99 @@ components:
         name: { type: string }
         email: { type: string }
         self: { type: boolean, description: The caller themselves }
+
+    AbsenceKindCode:
+      type: string
+      enum: [vacation, sick, vab, parental, leave, other]
+    AbsenceStatus:
+      type: string
+      enum: [pending, approved, rejected, reported, cancelled]
+    AbsenceKind:
+      type: object
+      required: [code, name, needsApproval, usesVacation, healthRelated]
+      properties:
+        code: { $ref: "#/components/schemas/AbsenceKindCode" }
+        name: { type: string, description: Swedish name }
+        needsApproval: { type: boolean }
+        usesVacation: { type: boolean, description: Counts against the vacation balance }
+        healthRelated:
+          type: boolean
+          description: Notes are shown only to the person and HR; may be open-ended
+    Holiday:
+      type: object
+      required: [date, name]
+      properties:
+        date: { type: string, format: date }
+        name: { type: string }
+    Absence:
+      type: object
+      required: [id, personId, personName, kind, startDate, endDate, extent, status, note, decisionNote, decidedAt, createdAt, days, canDecide, canCancel, canEnd]
+      properties:
+        id: { type: string, format: uuid }
+        personId: { type: string, format: uuid }
+        personName: { type: string }
+        kind: { $ref: "#/components/schemas/AbsenceKindCode" }
+        startDate: { type: string, format: date }
+        endDate:
+          type: [string, "null"]
+          format: date
+          description: Null while a sick leave or VAB is ongoing
+        extent: { type: integer, minimum: 1, maximum: 100, description: Percent of a working day }
+        status: { $ref: "#/components/schemas/AbsenceStatus" }
+        note: { type: string }
+        decisionNote: { type: string }
+        decidedAt: { type: [string, "null"], format: date-time }
+        createdAt: { type: string, format: date-time }
+        days:
+          type: number
+          description: Working days weighted by extent; an ongoing absence counts to today
+        canDecide: { type: boolean }
+        canCancel: { type: boolean }
+        canEnd: { type: boolean }
+    AbsenceList:
+      type: object
+      required: [from, to, absences]
+      properties:
+        from: { type: string, format: date }
+        to: { type: string, format: date }
+        absences:
+          type: array
+          items: { $ref: "#/components/schemas/Absence" }
+    CreateAbsenceRequest:
+      type: object
+      required: [kind, startDate]
+      properties:
+        personId:
+          type: string
+          format: uuid
+          description: Defaults to the caller
+        kind: { $ref: "#/components/schemas/AbsenceKindCode" }
+        startDate: { type: string, format: date }
+        endDate:
+          type: [string, "null"]
+          format: date
+          description: Required except for sick leave and VAB, which may be open-ended
+        extent: { type: integer, minimum: 1, maximum: 100, default: 100 }
+        note: { type: string, maxLength: 2000 }
+    AbsenceDecision:
+      type: object
+      required: [approve]
+      properties:
+        approve: { type: boolean }
+        note: { type: string, maxLength: 2000 }
+    VacationBalance:
+      type: object
+      required: [personId, year, entitledDays, carriedDays, usedDays, pendingDays, remainingDays, availableDays, set]
+      properties:
+        personId: { type: string, format: uuid }
+        year: { type: integer }
+        entitledDays: { type: integer }
+        carriedDays: { type: integer, description: Saved from earlier years }
+        usedDays: { type: number, description: Approved vacation in the year, taken or planned }
+        pendingDays: { type: number, description: Requested, not yet decided }
+        remainingDays: { type: number }
+        availableDays: { type: number, description: Remaining minus pending }
+        set: { type: boolean, description: Whether HR has set the entitlement for the year }
     ReviewKind:
       type: string
       enum: [development, salary, follow_up]

@@ -531,6 +531,205 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/absence/kinds": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The kinds of absence and their rules */
+        get: operations["listAbsenceKinds"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/absence/holidays": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Days off besides weekends in a year (Swedish public holidays and the usual eves) */
+        get: operations["listHolidays"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/absences": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Absences that share a day with a date range
+         * @description `scope=self` (default) lists the caller's own; `team` the caller's and
+         *     those of everyone below them in the reporting line (everyone for HR);
+         *     `all` everyone's (HR only). `personId` lists one person's, for their
+         *     manager, themselves or HR. Notes of health-related kinds are empty
+         *     unless the caller is the person or HR.
+         */
+        get: operations["listAbsences"];
+        put?: never;
+        /**
+         * Request or report an absence
+         * @description Kinds that need approval start as `pending` and email the manager;
+         *     sick leave and VAB are `reported` and the manager is told. Persons
+         *     request their own; a manager may report sick leave or VAB for a
+         *     report; HR registers any absence for anyone, approved at once when it
+         *     is for someone else. Overlapping an active absence is a conflict.
+         */
+        post: operations["createAbsence"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/absences/{absenceId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                absenceId: components["parameters"]["AbsenceId"];
+            };
+            cookie?: never;
+        };
+        /** One absence */
+        get: operations["getAbsence"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/absences/{absenceId}/decision": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                absenceId: components["parameters"]["AbsenceId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Approve or reject a request (the person's manager or HR, never the person)
+         * @description The person is told by email.
+         */
+        post: operations["decideAbsence"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/absences/{absenceId}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                absenceId: components["parameters"]["AbsenceId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cancel an absence (the person before it starts, HR at any time) */
+        post: operations["cancelAbsence"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/absences/{absenceId}/end": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                absenceId: components["parameters"]["AbsenceId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Set the last day of an ongoing sick leave or VAB (back at work) */
+        post: operations["endAbsence"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/absence/approvals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Requests waiting for the caller's decision (their reports', or all for HR) */
+        get: operations["listAbsenceApprovals"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/absence/balance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Vacation days of a person in a year (default the caller, this year) */
+        get: operations["getVacationBalance"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/absence/balance/{personId}/{year}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                personId: string;
+                year: number;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /** Set a person's vacation entitlement and carried-over days for a year (HR) */
+        put: operations["setVacationBalance"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/reviews": {
         parameters: {
             query?: never;
@@ -1060,6 +1259,100 @@ export interface components {
             /** @description The caller themselves */
             self: boolean;
         };
+        /** @enum {string} */
+        AbsenceKindCode: "vacation" | "sick" | "vab" | "parental" | "leave" | "other";
+        /** @enum {string} */
+        AbsenceStatus: "pending" | "approved" | "rejected" | "reported" | "cancelled";
+        AbsenceKind: {
+            code: components["schemas"]["AbsenceKindCode"];
+            /** @description Swedish name */
+            name: string;
+            needsApproval: boolean;
+            /** @description Counts against the vacation balance */
+            usesVacation: boolean;
+            /** @description Notes are shown only to the person and HR; may be open-ended */
+            healthRelated: boolean;
+        };
+        Holiday: {
+            /** Format: date */
+            date: string;
+            name: string;
+        };
+        Absence: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            personId: string;
+            personName: string;
+            kind: components["schemas"]["AbsenceKindCode"];
+            /** Format: date */
+            startDate: string;
+            /**
+             * Format: date
+             * @description Null while a sick leave or VAB is ongoing
+             */
+            endDate: string | null;
+            /** @description Percent of a working day */
+            extent: number;
+            status: components["schemas"]["AbsenceStatus"];
+            note: string;
+            decisionNote: string;
+            /** Format: date-time */
+            decidedAt: string | null;
+            /** Format: date-time */
+            createdAt: string;
+            /** @description Working days weighted by extent; an ongoing absence counts to today */
+            days: number;
+            canDecide: boolean;
+            canCancel: boolean;
+            canEnd: boolean;
+        };
+        AbsenceList: {
+            /** Format: date */
+            from: string;
+            /** Format: date */
+            to: string;
+            absences: components["schemas"]["Absence"][];
+        };
+        CreateAbsenceRequest: {
+            /**
+             * Format: uuid
+             * @description Defaults to the caller
+             */
+            personId?: string;
+            kind: components["schemas"]["AbsenceKindCode"];
+            /** Format: date */
+            startDate: string;
+            /**
+             * Format: date
+             * @description Required except for sick leave and VAB, which may be open-ended
+             */
+            endDate?: string | null;
+            /** @default 100 */
+            extent: number;
+            note?: string;
+        };
+        AbsenceDecision: {
+            approve: boolean;
+            note?: string;
+        };
+        VacationBalance: {
+            /** Format: uuid */
+            personId: string;
+            year: number;
+            entitledDays: number;
+            /** @description Saved from earlier years */
+            carriedDays: number;
+            /** @description Approved vacation in the year */
+            usedDays: number;
+            /** @description Requested */
+            pendingDays: number;
+            remainingDays: number;
+            /** @description Remaining minus pending */
+            availableDays: number;
+            /** @description Whether HR has set the entitlement for the year */
+            set: boolean;
+        };
         /**
          * @description Development review (medarbetarsamtal), salary review (lönesamtal) or follow-up (uppföljning)
          * @enum {string}
@@ -1224,6 +1517,7 @@ export interface components {
         UserId: string;
         PersonId: string;
         UnitId: string;
+        AbsenceId: string;
         Limit: number;
     };
     requestBodies: never;
@@ -2149,6 +2443,314 @@ export interface operations {
                 };
             };
             401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    listAbsenceKinds: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AbsenceKind"][];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+        };
+    };
+    listHolidays: {
+        parameters: {
+            query?: {
+                /** @description Defaults to this year */
+                year?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Holiday"][];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+        };
+    };
+    listAbsences: {
+        parameters: {
+            query?: {
+                scope?: "self" | "team" | "all";
+                personId?: string;
+                /** @description First day (default the first of this month) */
+                from?: string;
+                /** @description Last day (default three months from today; at most about a year after from) */
+                to?: string;
+                /** @description Comma-separated statuses to include */
+                status?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AbsenceList"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    createAbsence: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateAbsenceRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Absence"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    getAbsence: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                absenceId: components["parameters"]["AbsenceId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Absence"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    decideAbsence: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                absenceId: components["parameters"]["AbsenceId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AbsenceDecision"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Absence"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    cancelAbsence: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                absenceId: components["parameters"]["AbsenceId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Absence"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    endAbsence: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                absenceId: components["parameters"]["AbsenceId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /**
+                     * Format: date
+                     * @description The last day away
+                     */
+                    endDate: string;
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Absence"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    listAbsenceApprovals: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        absences: components["schemas"]["Absence"][];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+        };
+    };
+    getVacationBalance: {
+        parameters: {
+            query?: {
+                personId?: string;
+                year?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VacationBalance"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    setVacationBalance: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                personId: string;
+                year: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    entitledDays: number;
+                    carriedDays: number;
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VacationBalance"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
         };
     };

@@ -11,6 +11,23 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+type Absence struct {
+	ID           uuid.UUID     `json:"id"`
+	PersonID     uuid.UUID     `json:"personId"`
+	Kind         string        `json:"kind"`
+	StartDate    pgtype.Date   `json:"startDate"`
+	EndDate      pgtype.Date   `json:"endDate"`
+	Extent       int16         `json:"extent"`
+	Status       string        `json:"status"`
+	Note         string        `json:"note"`
+	DecisionNote string        `json:"decisionNote"`
+	DecidedBy    uuid.NullUUID `json:"decidedBy"`
+	DecidedAt    *time.Time    `json:"decidedAt"`
+	CreatedBy    uuid.NullUUID `json:"createdBy"`
+	CreatedAt    time.Time     `json:"createdAt"`
+	UpdatedAt    time.Time     `json:"updatedAt"`
+}
+
 type AppSetting struct {
 	Key       string        `json:"key"`
 	Value     string        `json:"value"`
@@ -159,4 +176,13 @@ type UserIdentity struct {
 	Subject   string    `json:"subject"`
 	UserID    uuid.UUID `json:"userId"`
 	CreatedAt time.Time `json:"createdAt"`
+}
+
+type VacationBalance struct {
+	PersonID     uuid.UUID     `json:"personId"`
+	Year         int32         `json:"year"`
+	EntitledDays int32         `json:"entitledDays"`
+	CarriedDays  int32         `json:"carriedDays"`
+	UpdatedBy    uuid.NullUUID `json:"updatedBy"`
+	UpdatedAt    time.Time     `json:"updatedAt"`
 }

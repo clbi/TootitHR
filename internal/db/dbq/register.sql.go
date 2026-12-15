@@ -120,6 +120,37 @@ func (q *Queries) DeleteOrgUnit(ctx context.Context, id uuid.UUID) (int64, error
 	return result.RowsAffected(), nil
 }
 
+const findOrgUnitsByName = `-- name: FindOrgUnitsByName :many
+SELECT id, name, parent_id, created_at, updated_at, head_id FROM org_units WHERE lower(name) = lower($1::text) ORDER BY created_at
+`
+
+func (q *Queries) FindOrgUnitsByName(ctx context.Context, name string) ([]OrgUnit, error) {
+	rows, err := q.db.Query(ctx, findOrgUnitsByName, name)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []OrgUnit{}
+	for rows.Next() {
+		var i OrgUnit
+		if err := rows.Scan(
+			&i.ID,
+			&i.Name,
+			&i.ParentID,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+			&i.HeadID,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const getOrgUnit = `-- name: GetOrgUnit :one
 SELECT id, name, parent_id, created_at, updated_at, head_id FROM org_units WHERE id = $1
 `

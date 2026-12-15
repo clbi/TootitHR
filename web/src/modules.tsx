@@ -7,6 +7,7 @@ import { createRoute } from '@tanstack/react-router'
 import type { layoutRoute } from './router.tsx'
 import { Documents } from './documents/Documents.tsx'
 import { Directory } from './people/Directory.tsx'
+import { ImportPeople } from './people/Import.tsx'
 import { Organisation } from './people/Organisation.tsx'
 import { MyProfile, NewPerson, PersonPage } from './people/PersonPage.tsx'
 import { ReportsPage } from './reports/ReportsPage.tsx'
@@ -17,6 +18,7 @@ export function moduleRoutes(layout: typeof layoutRoute) {
     // Person register and organisation (track 1).
     page('/people', Directory),
     page('/people/new', NewPerson),
+    page('/people/import', ImportPeople),
     page('/people/$personId', PersonPage),
     page('/profile', MyProfile),
     page('/organisation', Organisation),

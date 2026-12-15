@@ -341,6 +341,36 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/people/import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Add and update people from a CSV or Excel file (HR)
+         * @description The first row holds column headings, in Swedish or English (E-post,
+         *     Förnamn, Efternamn, Namn, Befattning, Anställningsform, Avdelning,
+         *     Chef, Startdatum, Slutdatum, Telefon, Kontor, Anställningsnummer,
+         *     Konsultbolag, Anhörig, Personnummer, Födelsedatum, Privat e-post,
+         *     Privat telefon, Adress, Postnummer, Postort, Bankkonto,
+         *     Anteckningar). People are matched by work email; an empty cell
+         *     leaves a field as it is. Avdelning is a unit's name; missing units
+         *     are made at the top level. Chef is the manager's email and may name
+         *     someone in the same file. CSV must be UTF-8, with commas, semicolons
+         *     or tabs. Nothing is saved on a dry run (the default) or when any
+         *     row has an error.
+         */
+        post: operations["importPeople"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/people/me": {
         parameters: {
             query?: never;
@@ -1239,6 +1269,30 @@ export interface components {
             /** @description Whether HR has set the entitlement for the year */
             set: boolean;
         };
+        ImportResult: {
+            /** @description The changes were saved */
+            applied: boolean;
+            created: number;
+            updated: number;
+            unchanged: number;
+            failed: number;
+            /** @description Units that were (or would be) made */
+            units: string[];
+            /** @description Headings that match no field */
+            ignoredColumns: string[];
+            rows: components["schemas"]["ImportRow"][];
+        };
+        ImportRow: {
+            /** @description Row number in the file */
+            line: number;
+            email: string;
+            name: string;
+            /** @enum {string} */
+            action: "create" | "update" | "unchanged" | "error";
+            /** @description Fields that change */
+            fields: string[];
+            error?: string;
+        };
     };
     responses: {
         /** @description The request is malformed or a value is invalid (code bad_request or invalid) */
@@ -1868,6 +1922,37 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             409: components["responses"]["Conflict"];
+        };
+    };
+    importPeople: {
+        parameters: {
+            query?: {
+                /** @description Only check the file and show what would happen */
+                dryRun?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/octet-stream": string;
+            };
+        };
+        responses: {
+            /** @description What was done, or would be done */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportResult"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            413: components["responses"]["TooLarge"];
         };
     };
     getMyPerson: {

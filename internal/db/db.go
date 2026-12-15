@@ -81,16 +81,20 @@ func Version(ctx context.Context, pool *pgxpool.Pool, schema string) (int64, err
 }
 
 // Migrate creates the schema if needed and applies all pending migrations.
+//
+// Modules number their migrations in their own ranges and are merged in
+// any order (docs/plan.md), so a migration with a lower number than the
+// newest applied one is applied too instead of being an error.
 func Migrate(ctx context.Context, pool *pgxpool.Pool, schema string, log *slog.Logger) error {
 	return withGoose(ctx, pool, schema, log, func(sqlDB *sql.DB) error {
-		return goose.UpContext(ctx, sqlDB, "migrations")
+		return goose.UpContext(ctx, sqlDB, "migrations", goose.WithAllowMissing())
 	})
 }
 
 // MigrateTo applies the migrations up to and including version.
 func MigrateTo(ctx context.Context, pool *pgxpool.Pool, schema string, version int64, log *slog.Logger) error {
 	return withGoose(ctx, pool, schema, log, func(sqlDB *sql.DB) error {
-		return goose.UpToContext(ctx, sqlDB, "migrations", version)
+		return goose.UpToContext(ctx, sqlDB, "migrations", version, goose.WithAllowMissing())
 	})
 }
 

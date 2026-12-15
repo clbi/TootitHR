@@ -50,6 +50,27 @@ func TestMigrateUpDownUp(t *testing.T) {
 	}
 }
 
+// A module's migration merged after a later-numbered one of another module
+// is still applied (the ranges in docs/plan.md are merged in any order).
+func TestMigrateOutOfOrder(t *testing.T) {
+	pool, schema := testdb.Empty(t)
+	ctx := context.Background()
+	if err := db.Migrate(ctx, pool, schema, nil); err != nil {
+		t.Fatal(err)
+	}
+	// Pretend 00200 had not been deployed yet when later ones were.
+	if _, err := pool.Exec(ctx, `DROP TABLE vacation_balances, absences; DELETE FROM goose_db_version WHERE version_id = 200`); err != nil {
+		t.Fatal(err)
+	}
+	if err := db.Migrate(ctx, pool, schema, nil); err != nil {
+		t.Fatal(err)
+	}
+	var n int
+	if err := pool.QueryRow(ctx, `SELECT count(*) FROM absences`).Scan(&n); err != nil {
+		t.Fatalf("absences not created: %v", err)
+	}
+}
+
 func TestMigrateConcurrently(t *testing.T) {
 	pool, schema := testdb.Empty(t)
 	ctx := context.Background()

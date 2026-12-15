@@ -3,11 +3,14 @@
 package modules
 
 import (
+	"github.com/clbi/tootithr/internal/absence"
 	"github.com/clbi/tootithr/internal/platform"
 )
 
 // All are the modules, in the order their routes are registered.
-var All = []platform.Module{}
+var All = []platform.Module{
+	absence.Register,
+}
 
 // Register registers every module and returns their background jobs.
 func Register(r platform.Router, d platform.Deps) []platform.Job {

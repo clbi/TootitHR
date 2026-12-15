@@ -17,3 +17,7 @@
 **Document**: a file about a person (contract, certificate, review notes), kept in the database with access controlled like the person's record.
 
 **Review**: a scheduled conversation between a person and their manager (medarbetarsamtal, lönesamtal), with notes and goals.
+
+**Vacation balance** (semestersaldo): a person's vacation days in a calendar year: the entitlement (25 days unless HR sets another), days carried over from earlier years (sparade dagar), minus approved vacation. Pending requests are shown apart.
+
+**Working day**: Monday to Friday, except Swedish public holidays and Midsummer Eve, Christmas Eve and New Year's Eve. Absence is counted in working days, weighted by extent (50 % for half days).

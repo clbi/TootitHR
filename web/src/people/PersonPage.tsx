@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from '@tanstack/react-router'
 import { Lock, Pencil } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import { throwIfError } from '../api/client.ts'
+import { PersonDocuments } from '../documents/Documents.tsx'
 import { useApi } from '../lib/api.ts'
 import { formatDate } from '../lib/format.ts'
 import { Badge, Button, Card, Empty, ErrorText, Loading, PageHeader } from '../ui/ui.tsx'
@@ -174,6 +175,8 @@ function PersonDetails({ person: p }: { person: Person }) {
 
         <Reports person={p} />
       </div>
+
+      {p.access !== 'directory' && <PersonDocuments personId={p.id} />}
     </div>
   )
 }

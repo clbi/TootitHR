@@ -1,5 +1,5 @@
 import { Link } from '@tanstack/react-router'
-import { Mail, Phone, Plus } from 'lucide-react'
+import { Mail, Phone, Plus, Upload } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { useCurrentUser } from '../lib/api.ts'
 import { isHR } from '../nav.ts'
@@ -35,6 +35,10 @@ export function Directory() {
         actions={
           hr && (
             <>
+              <Link to="/people/import" className="inline-flex items-center gap-1.5 rounded-md border border-slate-300 bg-white px-3.5 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50">
+                <Upload className="size-4" aria-hidden />
+                Importera
+              </Link>
               <Link to="/people/new" className="inline-flex items-center gap-1.5 rounded-md bg-brand-600 px-3.5 py-1.5 text-sm font-medium text-white hover:bg-brand-700">
                 <Plus className="size-4" aria-hidden />
                 Ny person

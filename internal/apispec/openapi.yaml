@@ -483,6 +483,44 @@ paths:
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "409": { $ref: "#/components/responses/Conflict" }
+  /people/import:
+    post:
+      tags: [people]
+      operationId: importPeople
+      summary: Add and update people from a CSV or Excel file (HR)
+      description: |
+        The first row holds column headings, in Swedish or English (E-post,
+        Förnamn, Efternamn, Namn, Befattning, Anställningsform, Avdelning,
+        Chef, Startdatum, Slutdatum, Telefon, Kontor, Anställningsnummer,
+        Konsultbolag, Anhörig, Personnummer, Födelsedatum, Privat e-post,
+        Privat telefon, Adress, Postnummer, Postort, Bankkonto,
+        Anteckningar). People are matched by work email; an empty cell
+        leaves a field as it is. Avdelning is a unit's name; missing units
+        are made at the top level. Chef is the manager's email and may name
+        someone in the same file. CSV must be UTF-8, with commas, semicolons
+        or tabs. Nothing is saved on a dry run (the default) or when any
+        row has an error.
+      x-tootithr-ticket: PE-03
+      parameters:
+        - name: dryRun
+          in: query
+          description: Only check the file and show what would happen
+          schema: { type: boolean, default: true }
+      requestBody:
+        required: true
+        content:
+          application/octet-stream:
+            schema: { type: string, format: binary }
+      responses:
+        "200":
+          description: What was done, or would be done
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ImportResult" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "413": { $ref: "#/components/responses/TooLarge" }
   /people/me:
     get:
       tags: [people]
@@ -2136,6 +2174,39 @@ components:
         remainingDays: { type: number }
         availableDays: { type: number, description: Remaining minus pending }
         set: { type: boolean, description: Whether HR has set the entitlement for the year }
+    ImportResult:
+      type: object
+      required: [applied, created, updated, unchanged, failed, units, ignoredColumns, rows]
+      properties:
+        applied: { type: boolean, description: The changes were saved }
+        created: { type: integer }
+        updated: { type: integer }
+        unchanged: { type: integer }
+        failed: { type: integer }
+        units:
+          type: array
+          description: Units that were (or would be) made
+          items: { type: string }
+        ignoredColumns:
+          type: array
+          description: Headings that match no field
+          items: { type: string }
+        rows:
+          type: array
+          items: { $ref: "#/components/schemas/ImportRow" }
+    ImportRow:
+      type: object
+      required: [line, email, name, action, fields]
+      properties:
+        line: { type: integer, description: Row number in the file, the heading being 1 }
+        email: { type: string }
+        name: { type: string }
+        action: { type: string, enum: [create, update, unchanged, error] }
+        fields:
+          type: array
+          description: Fields that change
+          items: { type: string }
+        error: { type: string }
 
     OnboardingTemplate:
       type: object

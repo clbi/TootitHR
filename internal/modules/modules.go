@@ -5,11 +5,13 @@ package modules
 import (
 	"github.com/clbi/tootithr/internal/documents"
 	"github.com/clbi/tootithr/internal/platform"
+	"github.com/clbi/tootithr/internal/reports"
 )
 
 // All are the modules, in the order their routes are registered.
 var All = []platform.Module{
 	documents.Register,
+	reports.Register,
 }
 
 // Register registers every module and returns their background jobs.

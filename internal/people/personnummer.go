@@ -6,7 +6,7 @@ import (
 	"time"
 )
 
-var errPersonalNumber = errors.New("enter a personal identity number as YYYYMMDD-NNNN")
+var errPersonalNumber = errors.New("ange personnummer som ÅÅÅÅMMDD-NNNN")
 
 // NormalizePersonalNumber checks a Swedish personal identity number
 // (personnummer) or coordination number (samordningsnummer) and returns it
@@ -42,7 +42,7 @@ func NormalizePersonalNumber(s string, today time.Time) (string, time.Time, erro
 		digits = itoa4(year)[:2] + digits
 	}
 	if !luhn(digits[2:]) {
-		return "", time.Time{}, errors.New("the personal identity number's check digit is wrong")
+		return "", time.Time{}, errors.New("personnumrets kontrollsiffra stämmer inte")
 	}
 	day := int(digits[6]-'0')*10 + int(digits[7]-'0')
 	if day > 60 {

@@ -90,7 +90,7 @@ func (s *service) handleMe(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if !found {
-		httpx.WriteError(w, r, http.StatusNotFound, httpx.CodeNotFound, "you are not in the person register")
+		httpx.WriteError(w, r, http.StatusNotFound, httpx.CodeNotFound, "du finns inte i personregistret")
 		return
 	}
 	s.writePerson(w, r, p.User, me.ID, http.StatusOK)
@@ -114,7 +114,7 @@ func (s *service) writePerson(w http.ResponseWriter, r *http.Request, u dbq.User
 	ctx := r.Context()
 	d, err := dbq.New(s.pool).GetPersonDetails(ctx, id)
 	if errors.Is(err, pgx.ErrNoRows) {
-		httpx.WriteError(w, r, http.StatusNotFound, httpx.CodeNotFound, "no such person")
+		httpx.WriteError(w, r, http.StatusNotFound, httpx.CodeNotFound, "personen finns inte")
 		return
 	}
 	if err != nil {
@@ -128,7 +128,7 @@ func (s *service) writePerson(w http.ResponseWriter, r *http.Request, u dbq.User
 	}
 	v := view(row(d), level, s.today())
 	if v.Status == "former" && level < Manager {
-		httpx.WriteError(w, r, http.StatusNotFound, httpx.CodeNotFound, "no such person")
+		httpx.WriteError(w, r, http.StatusNotFound, httpx.CodeNotFound, "personen finns inte")
 		return
 	}
 	httpx.WriteJSON(w, status, v)
@@ -190,7 +190,7 @@ func (in PersonInput) Apply(p *dbq.UpdatePersonParams, self bool, today time.Tim
 			return
 		}
 		if self && !selfFields[name] {
-			err = invalid(name, "you cannot change this field yourself; ask HR")
+			err = invalid(name, "det här fältet ändras av HR")
 			return
 		}
 		nv := strings.TrimSpace(*v)
@@ -210,14 +210,14 @@ func (in PersonInput) Apply(p *dbq.UpdatePersonParams, self bool, today time.Tim
 			return
 		}
 		if self {
-			err = invalid(name, "you cannot change this field yourself; ask HR")
+			err = invalid(name, "det här fältet ändras av HR")
 			return
 		}
 		var nv uuid.NullUUID
 		if s := strings.TrimSpace(*v); s != "" {
 			id, perr := uuid.Parse(s)
 			if perr != nil {
-				err = invalid(name, "not a valid id")
+				err = invalid(name, "ogiltigt id")
 				return
 			}
 			nv = uuid.NullUUID{UUID: id, Valid: true}
@@ -232,14 +232,14 @@ func (in PersonInput) Apply(p *dbq.UpdatePersonParams, self bool, today time.Tim
 			return
 		}
 		if self {
-			err = invalid(name, "you cannot change this field yourself; ask HR")
+			err = invalid(name, "det här fältet ändras av HR")
 			return
 		}
 		var nv pgtype.Date
 		if s := strings.TrimSpace(*v); s != "" {
 			t, perr := time.Parse(time.DateOnly, s)
 			if perr != nil {
-				err = invalid(name, "enter a date as YYYY-MM-DD")
+				err = invalid(name, "ange datum som ÅÅÅÅ-MM-DD")
 				return
 			}
 			nv = pgtype.Date{Time: t, Valid: true}
@@ -252,7 +252,7 @@ func (in PersonInput) Apply(p *dbq.UpdatePersonParams, self bool, today time.Tim
 	email := func(s string) (string, error) {
 		a, err := mail.ParseAddress(s)
 		if err != nil || a.Address != s {
-			return "", errors.New("enter a valid email address")
+			return "", errors.New("ange en giltig e-postadress")
 		}
 		return s, nil
 	}
@@ -268,7 +268,7 @@ func (in PersonInput) Apply(p *dbq.UpdatePersonParams, self bool, today time.Tim
 				return s, nil
 			}
 		}
-		return "", fmt.Errorf("must be one of %s", strings.Join(EmploymentTypes, ", "))
+		return "", fmt.Errorf("ska vara en av %s", strings.Join(EmploymentTypes, ", "))
 	}
 	var birthFromNumber *time.Time
 	personal := func(s string) (string, error) {
@@ -318,10 +318,10 @@ func (in PersonInput) Apply(p *dbq.UpdatePersonParams, self bool, today time.Tim
 		}
 	}
 	if p.Email == "" {
-		return nil, invalid("email", "enter an email address")
+		return nil, invalid("email", "ange en e-postadress")
 	}
 	if p.StartDate.Valid && p.EndDate.Valid && p.EndDate.Time.Before(p.StartDate.Time) {
-		return nil, invalid("endDate", "the end date is before the start date")
+		return nil, invalid("endDate", "slutdatum är före startdatum")
 	}
 	return changed, nil
 }
@@ -425,14 +425,14 @@ func checkReferences(ctx context.Context, tx dbq.DBTX, id uuid.UUID, p dbq.Updat
 	q := dbq.New(tx)
 	if p.OrgUnitID.Valid {
 		if _, err := q.GetOrgUnit(ctx, p.OrgUnitID.UUID); errors.Is(err, pgx.ErrNoRows) {
-			return invalid("orgUnitId", "no such organisation unit")
+			return invalid("orgUnitId", "avdelningen finns inte")
 		} else if err != nil {
 			return err
 		}
 	}
 	if p.ManagerID.Valid {
 		if _, err := q.GetPerson(ctx, p.ManagerID.UUID); errors.Is(err, pgx.ErrNoRows) {
-			return invalid("managerId", "no such person")
+			return invalid("managerId", "personen finns inte")
 		} else if err != nil {
 			return err
 		}
@@ -442,7 +442,7 @@ func checkReferences(ctx context.Context, tx dbq.DBTX, id uuid.UUID, p dbq.Updat
 				return err
 			}
 			if loop {
-				return invalid("managerId", "the manager cannot be the person or someone who reports to them")
+				return invalid("managerId", "chefen kan inte vara personen själv eller någon under personen")
 			}
 		}
 	}
@@ -520,15 +520,15 @@ func (s *service) writeWriteError(w http.ResponseWriter, r *http.Request, what s
 	var pgErr *pgconn.PgError
 	switch {
 	case errors.Is(err, errNotFound):
-		httpx.WriteError(w, r, http.StatusNotFound, httpx.CodeNotFound, "no such person")
+		httpx.WriteError(w, r, http.StatusNotFound, httpx.CodeNotFound, "personen finns inte")
 	case errors.Is(err, errForbidden):
-		httpx.WriteError(w, r, http.StatusForbidden, httpx.CodeForbidden, "only HR can change this person")
+		httpx.WriteError(w, r, http.StatusForbidden, httpx.CodeForbidden, "bara HR kan ändra den här personen")
 	case errors.As(err, &pgErr) && pgErr.Code == "23505" && strings.Contains(pgErr.ConstraintName, "employee_number"):
-		httpx.WriteError(w, r, http.StatusConflict, httpx.CodeConflict, "another person has this employee number")
+		httpx.WriteError(w, r, http.StatusConflict, httpx.CodeConflict, "en annan person har det här anställningsnumret")
 	case errors.As(err, &pgErr) && pgErr.Code == "23505" && strings.Contains(pgErr.ConstraintName, "email"):
-		httpx.WriteError(w, r, http.StatusConflict, httpx.CodeConflict, "another person has this email address")
+		httpx.WriteError(w, r, http.StatusConflict, httpx.CodeConflict, "en annan person har den här e-postadressen")
 	case errors.As(err, &pgErr) && pgErr.Code == "23505" && strings.Contains(pgErr.ConstraintName, "name"):
-		httpx.WriteError(w, r, http.StatusConflict, httpx.CodeConflict, "there is already a unit with this name here")
+		httpx.WriteError(w, r, http.StatusConflict, httpx.CodeConflict, "det finns redan en avdelning med det namnet här")
 	default:
 		s.internal(w, r, what, err)
 	}
@@ -538,7 +538,7 @@ func (s *service) writeWriteError(w http.ResponseWriter, r *http.Request, what s
 func pathID(w http.ResponseWriter, r *http.Request, name string) (uuid.UUID, bool) {
 	id, err := uuid.Parse(r.PathValue(name))
 	if err != nil {
-		httpx.WriteError(w, r, http.StatusNotFound, httpx.CodeNotFound, "no such object")
+		httpx.WriteError(w, r, http.StatusNotFound, httpx.CodeNotFound, "finns inte")
 		return uuid.Nil, false
 	}
 	return id, true

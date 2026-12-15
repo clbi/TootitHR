@@ -730,6 +730,178 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/onboarding/templates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Templates for on- and offboarding checklists, without their tasks */
+        get: operations["listOnboardingTemplates"];
+        put?: never;
+        /** Create a template (HR) */
+        post: operations["createOnboardingTemplate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/onboarding/templates/{templateId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                templateId: string;
+            };
+            cookie?: never;
+        };
+        /** A template with its tasks */
+        get: operations["getOnboardingTemplate"];
+        /**
+         * Replace a template and its tasks (HR)
+         * @description Checklists already made from the template do not change.
+         */
+        put: operations["updateOnboardingTemplate"];
+        post?: never;
+        /** Remove a template (HR); its checklists stay */
+        delete: operations["deleteOnboardingTemplate"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/onboarding/people": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Persons the caller may start a checklist for (HR, all; managers, their reports)
+         * @description With scope=everyone, everybody in the staff directory, to choose who
+         *     does a task; then start and end dates are null for all but HR.
+         */
+        get: operations["listOnboardingPeople"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/onboarding/checklists": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Checklists the caller may see, latest start or end date first
+         * @description HR sees all. Others see their own, those of persons below them in
+         *     the reporting line, and those where they have a task.
+         */
+        get: operations["listChecklists"];
+        put?: never;
+        /**
+         * Start a checklist for a person from a template (HR and the person's managers)
+         * @description Due dates are counted from anchorDate, which defaults to the person's
+         *     start date (onboarding) or end date (offboarding).
+         */
+        post: operations["createChecklist"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/onboarding/checklists/{checklistId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                checklistId: string;
+            };
+            cookie?: never;
+        };
+        /** A checklist with its tasks */
+        get: operations["getChecklist"];
+        put?: never;
+        post?: never;
+        /** Remove a checklist (HR and the person's managers) */
+        delete: operations["deleteChecklist"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/onboarding/checklists/{checklistId}/tasks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                checklistId: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add a task to a checklist (HR and the person's managers) */
+        post: operations["addChecklistTask"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/onboarding/tasks/{taskId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                taskId: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Remove a task (HR and the person's managers) */
+        delete: operations["deleteChecklistTask"];
+        options?: never;
+        head?: never;
+        /**
+         * Tick a task, or change it
+         * @description The assignee, HR and the person's managers tick a task (done). Only
+         *     HR and the person's managers change the other fields.
+         */
+        patch: operations["updateChecklistTask"];
+        trace?: never;
+    };
+    "/onboarding/my-tasks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The caller's open tasks, earliest due first
+         * @description For HR also tasks without an assignee.
+         */
+        get: operations["listMyChecklistTasks"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1238,6 +1410,152 @@ export interface components {
             availableDays: number;
             /** @description Whether HR has set the entitlement for the year */
             set: boolean;
+        };
+        OnboardingTemplate: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            kind: "onboarding" | "offboarding";
+            name: string;
+            description: string;
+            taskCount: number;
+            /** Format: date-time */
+            updatedAt: string;
+            /** @description Only from getOnboardingTemplate, createOnboardingTemplate and updateOnboardingTemplate */
+            tasks?: components["schemas"]["OnboardingTemplateTask"][];
+        };
+        OnboardingTemplateTask: {
+            title: string;
+            description: string;
+            assigneeRole: components["schemas"]["AssigneeRole"];
+            /**
+             * Format: uuid
+             * @description The person who does the task, when assigneeRole is other
+             */
+            assigneePersonId: string | null;
+            assigneeName?: string;
+            /** @description Days after (negative, before) the start or end date */
+            offsetDays: number;
+        };
+        OnboardingTemplateInput: {
+            /** @enum {string} */
+            kind: "onboarding" | "offboarding";
+            name: string;
+            description: string;
+            tasks: components["schemas"]["OnboardingTemplateTask"][];
+        };
+        /**
+         * @description Who does a task. hr is any HR staff; manager is the person's manager; person is the person themselves; other is one named person.
+         * @enum {string}
+         */
+        AssigneeRole: "hr" | "manager" | "person" | "other";
+        OnboardingPerson: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            email: string;
+            title: string;
+            /** Format: date */
+            startDate: string | null;
+            /** Format: date */
+            endDate: string | null;
+        };
+        ChecklistPerson: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            email?: string;
+            title?: string;
+        };
+        Checklist: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            kind: "onboarding" | "offboarding";
+            name: string;
+            /**
+             * Format: date
+             * @description The start date (onboarding) or end date (offboarding) the due dates count from
+             */
+            anchorDate: string;
+            person: components["schemas"]["ChecklistPerson"];
+            taskCount: number;
+            doneCount: number;
+            /**
+             * Format: date
+             * @description Due date of the earliest open task
+             */
+            nextDue: string | null;
+            /** Format: date-time */
+            createdAt: string;
+            /** @description The caller may add, change and remove tasks (only with tasks) */
+            canManage?: boolean;
+            /** @description Only for a single checklist, not in the list */
+            tasks?: components["schemas"]["ChecklistTask"][];
+        };
+        ChecklistTask: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            checklistId: string;
+            title: string;
+            description: string;
+            assigneeRole: components["schemas"]["AssigneeRole"];
+            /** @description Who does it; null for HR tasks and for manager tasks of a person without a manager */
+            assignee: components["schemas"]["ChecklistPerson"] | null;
+            /** Format: date */
+            dueDate: string;
+            done: boolean;
+            /** Format: date-time */
+            doneAt: string | null;
+            doneByName: string;
+            /** @description The caller may mark the task done or not done */
+            canTick: boolean;
+        };
+        /**
+         * @description For a new task, title and dueDate are required and assigneeRole
+         *     defaults to hr. For a change, give only what changes.
+         */
+        ChecklistTaskInput: {
+            title?: string;
+            description?: string;
+            assigneeRole?: components["schemas"]["AssigneeRole"];
+            /**
+             * Format: uuid
+             * @description Required with assigneeRole other
+             */
+            assigneePersonId?: string;
+            /** Format: date */
+            dueDate?: string;
+            done?: boolean;
+        };
+        CreateChecklistRequest: {
+            /** Format: uuid */
+            personId: string;
+            /** Format: uuid */
+            templateId: string;
+            /**
+             * Format: date
+             * @description Defaults to the person's start date (onboarding) or end date (offboarding)
+             */
+            anchorDate?: string;
+            /** @description Defaults to the template's name */
+            name?: string;
+        };
+        MyChecklistTask: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            checklistId: string;
+            checklistName: string;
+            /** @enum {string} */
+            kind: "onboarding" | "offboarding";
+            person: components["schemas"]["ChecklistPerson"];
+            title: string;
+            description: string;
+            assigneeRole: components["schemas"]["AssigneeRole"];
+            /** Format: date */
+            dueDate: string;
         };
     };
     responses: {
@@ -2544,6 +2862,349 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+        };
+    };
+    listOnboardingTemplates: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OnboardingTemplate"][];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+        };
+    };
+    createOnboardingTemplate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OnboardingTemplateInput"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OnboardingTemplate"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    getOnboardingTemplate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                templateId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OnboardingTemplate"];
+                };
+            };
+            404: components["responses"]["NotFound"];
+        };
+    };
+    updateOnboardingTemplate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                templateId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OnboardingTemplateInput"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OnboardingTemplate"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    deleteOnboardingTemplate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                templateId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Removed */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    listOnboardingPeople: {
+        parameters: {
+            query?: {
+                scope?: "reports" | "everyone";
+                /** @description Matches name or email */
+                q?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK, at most 50 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OnboardingPerson"][];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+        };
+    };
+    listChecklists: {
+        parameters: {
+            query?: {
+                state?: "open" | "done" | "all";
+                personId?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Checklist"][];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+        };
+    };
+    createChecklist: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateChecklistRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Checklist"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+        };
+    };
+    getChecklist: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                checklistId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Checklist"];
+                };
+            };
+            404: components["responses"]["NotFound"];
+        };
+    };
+    deleteChecklist: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                checklistId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Removed */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    addChecklistTask: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                checklistId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChecklistTaskInput"];
+            };
+        };
+        responses: {
+            /** @description The checklist with the new task */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Checklist"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    deleteChecklistTask: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                taskId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Removed */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    updateChecklistTask: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                taskId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChecklistTaskInput"];
+            };
+        };
+        responses: {
+            /** @description The checklist after the change */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Checklist"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    listMyChecklistTasks: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyChecklistTask"][];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
         };
     };
 }

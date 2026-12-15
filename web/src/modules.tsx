@@ -7,6 +7,10 @@ import { createRoute } from '@tanstack/react-router'
 import type { layoutRoute } from './router.tsx'
 import { Documents } from './documents/Documents.tsx'
 import { Directory } from './people/Directory.tsx'
+import { ChecklistPage } from './onboarding/ChecklistPage.tsx'
+import { Checklists } from './onboarding/Checklists.tsx'
+import { MyTasks } from './onboarding/MyTasks.tsx'
+import { TemplatePage, Templates } from './onboarding/Templates.tsx'
 import { Organisation } from './people/Organisation.tsx'
 import { MyProfile, NewPerson, PersonPage } from './people/PersonPage.tsx'
 import { ReportsPage } from './reports/ReportsPage.tsx'
@@ -20,6 +24,12 @@ export function moduleRoutes(layout: typeof layoutRoute) {
     page('/people/$personId', PersonPage),
     page('/profile', MyProfile),
     page('/organisation', Organisation),
+    // On- and offboarding (track 3).
+    page('/onboarding', Checklists),
+    page('/onboarding/my-tasks', MyTasks),
+    page('/onboarding/checklists/$checklistId', ChecklistPage),
+    page('/onboarding/templates', Templates),
+    page('/onboarding/templates/$templateId', TemplatePage),
     // Documents (track 4).
     page('/documents', Documents),
     // Reports (track 5).

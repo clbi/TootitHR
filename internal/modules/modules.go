@@ -5,6 +5,7 @@ package modules
 import (
 	"github.com/clbi/tootithr/internal/absence"
 	"github.com/clbi/tootithr/internal/documents"
+	"github.com/clbi/tootithr/internal/onboarding"
 	"github.com/clbi/tootithr/internal/people"
 	"github.com/clbi/tootithr/internal/platform"
 	"github.com/clbi/tootithr/internal/reports"
@@ -16,6 +17,7 @@ var All = []platform.Module{
 	people.Register,
 	documents.Register,
 	reports.Register,
+	onboarding.Register,
 }
 
 // Register registers every module and returns their background jobs.

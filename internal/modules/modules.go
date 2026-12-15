@@ -3,6 +3,7 @@
 package modules
 
 import (
+	"github.com/clbi/tootithr/internal/absence"
 	"github.com/clbi/tootithr/internal/documents"
 	"github.com/clbi/tootithr/internal/onboarding"
 	"github.com/clbi/tootithr/internal/people"
@@ -12,6 +13,7 @@ import (
 
 // All are the modules, in the order their routes are registered.
 var All = []platform.Module{
+	absence.Register,
 	people.Register,
 	documents.Register,
 	reports.Register,

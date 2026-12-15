@@ -91,7 +91,7 @@ func (s *service) saveUnit(w http.ResponseWriter, r *http.Request, id uuid.UUID)
 			changed = append(changed, "name")
 		}
 		if cur.Name == "" {
-			return invalid("name", "enter a name")
+			return invalid("name", "ange ett namn")
 		}
 		for _, f := range []struct {
 			name string
@@ -105,7 +105,7 @@ func (s *service) saveUnit(w http.ResponseWriter, r *http.Request, id uuid.UUID)
 			if v := strings.TrimSpace(*f.in); v != "" {
 				u, err := uuid.Parse(v)
 				if err != nil {
-					return invalid(f.name, "not a valid id")
+					return invalid(f.name, "ogiltigt id")
 				}
 				nv = uuid.NullUUID{UUID: u, Valid: true}
 			}
@@ -116,7 +116,7 @@ func (s *service) saveUnit(w http.ResponseWriter, r *http.Request, id uuid.UUID)
 		}
 		if cur.ParentID.Valid {
 			if _, err := q.GetOrgUnit(ctx, cur.ParentID.UUID); errors.Is(err, pgx.ErrNoRows) {
-				return invalid("parentId", "no such organisation unit")
+				return invalid("parentId", "avdelningen finns inte")
 			} else if err != nil {
 				return err
 			}
@@ -126,13 +126,13 @@ func (s *service) saveUnit(w http.ResponseWriter, r *http.Request, id uuid.UUID)
 					return err
 				}
 				if loop {
-					return invalid("parentId", "a unit cannot be placed under itself or one of its sub-units")
+					return invalid("parentId", "en avdelning kan inte ligga under sig själv eller en av sina underavdelningar")
 				}
 			}
 		}
 		if cur.HeadID.Valid {
 			if _, err := q.GetPerson(ctx, cur.HeadID.UUID); errors.Is(err, pgx.ErrNoRows) {
-				return invalid("headId", "no such person")
+				return invalid("headId", "personen finns inte")
 			} else if err != nil {
 				return err
 			}
@@ -156,7 +156,7 @@ func (s *service) saveUnit(w http.ResponseWriter, r *http.Request, id uuid.UUID)
 			Details: map[string]any{"name": saved.Name, "fields": changed}})
 	})
 	if errors.Is(err, errNotFound) {
-		httpx.WriteError(w, r, http.StatusNotFound, httpx.CodeNotFound, "no such organisation unit")
+		httpx.WriteError(w, r, http.StatusNotFound, httpx.CodeNotFound, "avdelningen finns inte")
 		return
 	}
 	if s.writeWriteError(w, r, "save org unit", err) {
@@ -200,9 +200,9 @@ func (s *service) handleDeleteUnit(w http.ResponseWriter, r *http.Request) {
 	})
 	switch {
 	case errors.Is(err, errNotFound):
-		httpx.WriteError(w, r, http.StatusNotFound, httpx.CodeNotFound, "no such organisation unit")
+		httpx.WriteError(w, r, http.StatusNotFound, httpx.CodeNotFound, "avdelningen finns inte")
 	case errors.Is(err, errInUse):
-		httpx.WriteError(w, r, http.StatusConflict, httpx.CodeConflict, "move the unit's people and sub-units first")
+		httpx.WriteError(w, r, http.StatusConflict, httpx.CodeConflict, "flytta avdelningens personer och underavdelningar först")
 	case err != nil:
 		s.internal(w, r, "delete org unit", err)
 	default:

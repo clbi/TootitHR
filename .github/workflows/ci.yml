@@ -1,0 +1,121 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  web:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci
+      - name: API client matches openapi.yaml
+        run: npm run gen:api && git diff --exit-code src/api/schema.gen.ts
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+
+  go:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: tootithr
+          POSTGRES_PASSWORD: tootithr
+          POSTGRES_DB: tootithr
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U tootithr"
+          --health-interval 2s
+          --health-retries 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - name: gofmt
+        run: test -z "$(gofmt -l .)" || (gofmt -l . && exit 1)
+      - run: go vet ./...
+      - run: go test -race ./...
+        env:
+          TOOTITHR_TEST_DATABASE_URL: postgres://tootithr:tootithr@localhost:5432/tootithr?sslmode=disable
+      - run: go build -o /dev/null ./cmd/tootithr
+
+  sqlc:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: sqlc-dev/setup-sqlc@v5
+        with:
+          sqlc-version: 1.30.0
+      - name: Generated code matches the queries
+        run: sqlc diff
+
+  image:
+    runs-on: ubuntu-latest
+    needs: [web, go]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - name: Build image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          load: true
+          tags: tootithr:ci
+          build-args: VERSION=${{ github.sha }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+      - name: Image is under 60 MB
+        run: |
+          size=$(docker image inspect tootithr:ci --format '{{.Size}}')
+          echo "Image size: $((size / 1024 / 1024)) MB"
+          test "$size" -lt $((60 * 1024 * 1024))
+      - name: Smoke test with Postgres
+        run: |
+          docker compose up -d --wait postgres
+          docker run -d --name tootithr --network tootithr_default \
+            -e TOOTITHR_DATABASE_URL='postgres://tootithr:tootithr@postgres:5432/tootithr?sslmode=disable' \
+            -p 8080:8080 tootithr:ci
+          for i in $(seq 1 30); do
+            curl -fsS localhost:8080/readyz && break
+            sleep 1
+          done
+          curl -fsS localhost:8080/readyz
+          curl -fsS localhost:8080/ | grep -q '<div id="root">'
+      - name: Server log
+        if: always()
+        run: docker logs tootithr || true
+
+  # Publish the image for main only when every check passed.
+  release:
+    needs: [web, go, sqlc, image]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    permissions:
+      contents: read
+      packages: write
+    uses: ./.github/workflows/release.yml
+    secrets: inherit
+
+  # Deploy main to production on Fly.io when every check passed.
+  deploy:
+    needs: [web, go, sqlc, image]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    uses: ./.github/workflows/deploy-fly.yml
+    secrets: inherit

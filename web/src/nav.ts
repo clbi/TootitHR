@@ -1,0 +1,22 @@
+/**
+ * The main menu. Each HR module adds its entries here; `show` hides an entry
+ * from people who cannot use it (for example HR-only pages).
+ */
+import type { LucideIcon } from 'lucide-react'
+import { Home } from 'lucide-react'
+import type { Me } from './lib/api.ts'
+
+export type NavItem = {
+  label: string
+  icon: LucideIcon
+  to: string
+  /** Menu group: main (default), hr (HR staff) or admin. */
+  group?: 'main' | 'hr' | 'admin'
+  show?: (me: Me) => boolean
+}
+
+export const isHR = (me: Me) => me.hr || me.admin
+
+export const navItems: NavItem[] = [
+  { label: 'Start', icon: Home, to: '/' },
+]

@@ -419,6 +419,118 @@ export interface paths {
         patch: operations["updateOrgUnit"];
         trace?: never;
     };
+    "/documents": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Documents the caller may see, newest first
+         * @description HR sees every document. Others see their own documents (except
+         *     those for HR only) and the documents of their reports that are
+         *     marked for managers. With `personId`, only that person's documents;
+         *     a person the caller may not see is 404. At most 500 are returned.
+         */
+        get: operations["listDocuments"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/documents/people": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Persons the caller can file documents for
+         * @description The caller themselves and their reports; everyone for HR.
+         */
+        get: operations["listDocumentPeople"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/people/{personId}/documents": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                personId: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Upload a document about a person (at most 25 MB)
+         * @description HR uploads for anyone, with any visibility. A person uploads for
+         *     themselves (not HR only). A manager uploads for their reports; the
+         *     document is then visible to managers and the person. Name defaults
+         *     to the file name.
+         */
+        post: operations["uploadDocument"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/documents/{documentId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                documentId: string;
+            };
+            cookie?: never;
+        };
+        /** A document's details */
+        get: operations["getDocument"];
+        put?: never;
+        post?: never;
+        /** Delete a document (HR, or whoever uploaded it) */
+        delete: operations["deleteDocument"];
+        options?: never;
+        head?: never;
+        /** Rename a document or change its category or visibility (HR) */
+        patch: operations["updateDocument"];
+        trace?: never;
+    };
+    "/documents/{documentId}/content": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                documentId: string;
+            };
+            cookie?: never;
+        };
+        /**
+         * The file itself; each download is written to the audit log
+         * @description Sent as an attachment. With `inline=1`, PDFs, images and plain text
+         *     are shown in the browser instead.
+         */
+        get: operations["downloadDocument"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/onboarding/templates": {
         parameters: {
             query?: never;
@@ -961,6 +1073,51 @@ export interface components {
             parentId?: string;
             headId?: string;
         };
+        /**
+         * @description Contract (avtal), certificate (intyg), review notes (samtal) or other
+         * @enum {string}
+         */
+        DocumentCategory: "contract" | "certificate" | "review" | "other";
+        /**
+         * @description Who sees it besides HR: the person (person), also their managers (manager), or HR alone (hr)
+         * @enum {string}
+         */
+        DocumentVisibility: "person" | "manager" | "hr";
+        Document: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            personId: string;
+            personName: string;
+            category: components["schemas"]["DocumentCategory"];
+            visibility: components["schemas"]["DocumentVisibility"];
+            name: string;
+            contentType: string;
+            /** Format: int64 */
+            size: number;
+            /** Format: uuid */
+            uploadedBy?: string;
+            uploadedByName: string;
+            /** Format: date-time */
+            createdAt: string;
+            /** @description The caller may delete it */
+            canDelete: boolean;
+            /** @description The caller may rename it and change category and visibility */
+            canEdit: boolean;
+        };
+        UpdateDocumentRequest: {
+            name?: string;
+            category?: components["schemas"]["DocumentCategory"];
+            visibility?: components["schemas"]["DocumentVisibility"];
+        };
+        PersonRef: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            email: string;
+            /** @description The caller themselves */
+            self: boolean;
+        };
         OnboardingTemplate: {
             /** Format: uuid */
             id: string;
@@ -1010,7 +1167,7 @@ export interface components {
             /** Format: date */
             endDate: string | null;
         };
-        PersonRef: {
+        ChecklistPerson: {
             /** Format: uuid */
             id: string;
             name: string;
@@ -1028,7 +1185,7 @@ export interface components {
              * @description The start date (onboarding) or end date (offboarding) the due dates count from
              */
             anchorDate: string;
-            person: components["schemas"]["PersonRef"];
+            person: components["schemas"]["ChecklistPerson"];
             taskCount: number;
             doneCount: number;
             /**
@@ -1052,7 +1209,7 @@ export interface components {
             description: string;
             assigneeRole: components["schemas"]["AssigneeRole"];
             /** @description Who does it; null for HR tasks and for manager tasks of a person without a manager */
-            assignee: components["schemas"]["PersonRef"] | null;
+            assignee: components["schemas"]["ChecklistPerson"] | null;
             /** Format: date */
             dueDate: string;
             done: boolean;
@@ -1100,7 +1257,7 @@ export interface components {
             checklistName: string;
             /** @enum {string} */
             kind: "onboarding" | "offboarding";
-            person: components["schemas"]["PersonRef"];
+            person: components["schemas"]["ChecklistPerson"];
             title: string;
             description: string;
             assigneeRole: components["schemas"]["AssigneeRole"];
@@ -1916,6 +2073,193 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
+        };
+    };
+    listDocuments: {
+        parameters: {
+            query?: {
+                personId?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        documents: components["schemas"]["Document"][];
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    listDocumentPeople: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        people: components["schemas"]["PersonRef"][];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+        };
+    };
+    uploadDocument: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                personId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": {
+                    /** Format: binary */
+                    file: string;
+                    name?: string;
+                    category?: components["schemas"]["DocumentCategory"];
+                    visibility?: components["schemas"]["DocumentVisibility"];
+                };
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Document"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            413: components["responses"]["TooLarge"];
+        };
+    };
+    getDocument: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                documentId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Document"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    deleteDocument: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                documentId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Deleted */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    updateDocument: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                documentId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateDocumentRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Document"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    downloadDocument: {
+        parameters: {
+            query?: {
+                inline?: "1";
+            };
+            header?: never;
+            path: {
+                documentId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The file */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/octet-stream": string;
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
         };
     };
     listOnboardingTemplates: {

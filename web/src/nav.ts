@@ -3,7 +3,7 @@
  * from people who cannot use it (for example HR-only pages).
  */
 import type { LucideIcon } from 'lucide-react'
-import { ChartColumn, Home, ListChecks, UserPlus } from 'lucide-react'
+import { ChartColumn, FileText, Home, ListChecks, UserPlus } from 'lucide-react'
 import type { Me } from './lib/api.ts'
 
 export type NavItem = {
@@ -21,5 +21,6 @@ export const navItems: NavItem[] = [
   { label: 'Start', icon: Home, to: '/' },
   { label: 'Mina uppgifter', icon: ListChecks, to: '/onboarding/my-tasks' },
   { label: 'On- och offboarding', icon: UserPlus, to: '/onboarding' },
+  { label: 'Dokument', icon: FileText, to: '/documents' },
   { label: 'Rapporter', icon: ChartColumn, to: '/reports', group: 'hr', show: isHR },
 ]

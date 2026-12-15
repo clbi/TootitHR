@@ -101,7 +101,7 @@ Without `TOOTITHR_SMTP_HOST` no email is sent.
 `/healthz` answers while the process runs; `/readyz` also checks the
 database and fails while the server shuts down.
 
-Deploying: [Fly.io](docs/deploy/fly.md) (production), [own server with Proxmox](docs/deploy/proxmox.md), [Supabase Postgres](docs/deploy/supabase.md).
+Deploying: [Proxmox](docs/deploy/proxmox.md) (production), [Supabase Postgres](docs/deploy/supabase.md).
 
 ## Documentation
 

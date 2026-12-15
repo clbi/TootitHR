@@ -4,6 +4,7 @@ package modules
 
 import (
 	"github.com/clbi/tootithr/internal/absence"
+	"github.com/clbi/tootithr/internal/documents"
 	"github.com/clbi/tootithr/internal/people"
 	"github.com/clbi/tootithr/internal/platform"
 	"github.com/clbi/tootithr/internal/reports"
@@ -13,6 +14,7 @@ import (
 var All = []platform.Module{
 	absence.Register,
 	people.Register,
+	documents.Register,
 	reports.Register,
 }
 

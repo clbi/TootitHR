@@ -38,6 +38,7 @@ tags:
   - name: reports
   - name: people
   - name: org-units
+  - name: documents
 
 paths:
   /meta:
@@ -604,6 +605,172 @@ paths:
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
         "409": { $ref: "#/components/responses/Conflict" }
+
+  /documents:
+    get:
+      tags: [documents]
+      operationId: listDocuments
+      summary: Documents the caller may see, newest first
+      description: |
+        HR sees every document. Others see their own documents (except
+        those for HR only) and the documents of their reports that are
+        marked for managers. With `personId`, only that person's documents;
+        a person the caller may not see is 404. At most 500 are returned.
+      x-tootithr-ticket: D-01
+      parameters:
+        - name: personId
+          in: query
+          schema: { type: string, format: uuid }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [documents]
+                properties:
+                  documents:
+                    type: array
+                    items: { $ref: "#/components/schemas/Document" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /documents/people:
+    get:
+      tags: [documents]
+      operationId: listDocumentPeople
+      summary: Persons the caller can file documents for
+      description: The caller themselves and their reports; everyone for HR.
+      x-tootithr-ticket: D-01
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [people]
+                properties:
+                  people:
+                    type: array
+                    items: { $ref: "#/components/schemas/PersonRef" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+
+  /people/{personId}/documents:
+    parameters:
+      - name: personId
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+    post:
+      tags: [documents]
+      operationId: uploadDocument
+      summary: Upload a document about a person (at most 25 MB)
+      description: |
+        HR uploads for anyone, with any visibility. A person uploads for
+        themselves (not HR only). A manager uploads for their reports; the
+        document is then visible to managers and the person. Name defaults
+        to the file name.
+      x-tootithr-ticket: D-01
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file: { type: string, format: binary }
+                name: { type: string }
+                category: { $ref: "#/components/schemas/DocumentCategory" }
+                visibility: { $ref: "#/components/schemas/DocumentVisibility" }
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Document" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "413": { $ref: "#/components/responses/TooLarge" }
+
+  /documents/{documentId}:
+    parameters:
+      - name: documentId
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+    get:
+      tags: [documents]
+      operationId: getDocument
+      summary: A document's details
+      x-tootithr-ticket: D-01
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Document" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    patch:
+      tags: [documents]
+      operationId: updateDocument
+      summary: Rename a document or change its category or visibility (HR)
+      x-tootithr-ticket: D-01
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/UpdateDocumentRequest" }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Document" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    delete:
+      tags: [documents]
+      operationId: deleteDocument
+      summary: Delete a document (HR, or whoever uploaded it)
+      x-tootithr-ticket: D-01
+      responses:
+        "204": { description: Deleted }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /documents/{documentId}/content:
+    parameters:
+      - name: documentId
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+    get:
+      tags: [documents]
+      operationId: downloadDocument
+      summary: The file itself; each download is written to the audit log
+      description: |
+        Sent as an attachment. With `inline=1`, PDFs, images and plain text
+        are shown in the browser instead.
+      x-tootithr-ticket: D-01
+      parameters:
+        - name: inline
+          in: query
+          schema: { type: string, enum: ["1"] }
+      responses:
+        "200":
+          description: The file
+          content:
+            application/octet-stream:
+              schema: { type: string, format: binary }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
 
   /absence/kinds:
     get:
@@ -1360,6 +1527,49 @@ components:
         name: { type: string }
         parentId: { type: string }
         headId: { type: string }
+
+    DocumentCategory:
+      type: string
+      enum: [contract, certificate, review, other]
+      description: Contract (avtal), certificate (intyg), review notes (samtal) or other
+    DocumentVisibility:
+      type: string
+      enum: [person, manager, hr]
+      description: >-
+        Who sees it besides HR: the person (person), also their managers
+        (manager), or HR alone (hr)
+    Document:
+      type: object
+      required: [id, personId, personName, category, visibility, name, contentType, size, uploadedByName, createdAt, canDelete, canEdit]
+      properties:
+        id: { type: string, format: uuid }
+        personId: { type: string, format: uuid }
+        personName: { type: string }
+        category: { $ref: "#/components/schemas/DocumentCategory" }
+        visibility: { $ref: "#/components/schemas/DocumentVisibility" }
+        name: { type: string }
+        contentType: { type: string }
+        size: { type: integer, format: int64 }
+        uploadedBy: { type: string, format: uuid }
+        uploadedByName: { type: string }
+        createdAt: { type: string, format: date-time }
+        canDelete: { type: boolean, description: The caller may delete it }
+        canEdit: { type: boolean, description: The caller may rename it and change category and visibility }
+    UpdateDocumentRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        name: { type: string }
+        category: { $ref: "#/components/schemas/DocumentCategory" }
+        visibility: { $ref: "#/components/schemas/DocumentVisibility" }
+    PersonRef:
+      type: object
+      required: [id, name, email, self]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        email: { type: string }
+        self: { type: boolean, description: The caller themselves }
 
     AbsenceKindCode:
       type: string

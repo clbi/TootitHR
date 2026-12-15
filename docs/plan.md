@@ -32,8 +32,8 @@ ser och ändrar allt, administratörer sköter konton och inställningar.
 Plattformen (spår 0) är klar först. Därefter körs spår 1–5 parallellt, i
 egna trådar och egna grenar. Varje spår håller sig i sina egna mappar och
 möts bara i några listfiler där konflikter är triviala:
-`internal/modules/modules.go`, `web/src/nav.ts`, `web/src/modules.tsx` och
-`internal/apispec/openapi.yaml`.
+`internal/modules/modules.go`, `web/src/nav.ts`, `web/src/modules.tsx`,
+`web/src/home.tsx` (startsidans kort) och `internal/apispec/openapi.yaml`.
 
 | Spår | Innehåll | Go-paket | Webbmapp | Migreringar |
 |---|---|---|---|---|

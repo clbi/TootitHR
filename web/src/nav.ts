@@ -15,7 +15,8 @@ export type NavItem = {
   show?: (me: Me) => boolean
 }
 
-export const isHR = (me: Me) => me.hr || me.admin
+/** HR staff. Admin alone gives no access to HR data. */
+export const isHR = (me: Me) => me.hr
 
 export const navItems: NavItem[] = [
   { label: 'Start', icon: Home, to: '/' },

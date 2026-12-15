@@ -32,7 +32,7 @@ function usePeople() {
  */
 export function Documents() {
   const me = useCurrentUser()
-  const hr = me.hr || me.admin
+  const hr = me.hr
   const [personId, setPersonId] = useState('')
   const people = usePeople()
   const docs = useDocuments(personId || undefined)
@@ -80,7 +80,7 @@ export function PersonDocuments({ personId }: { personId: string }) {
   if (docs.error) return null
   return (
     <Card title="Dokument">
-      {person && <UploadForm people={[person]} hr={me.hr || me.admin} compact />}
+      {person && <UploadForm people={[person]} hr={me.hr} compact />}
       <DocumentList query={docs} />
     </Card>
   )

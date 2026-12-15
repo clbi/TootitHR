@@ -69,7 +69,7 @@ func (s *service) handleList(w http.ResponseWriter, r *http.Request) {
 		s.internal(w, r, "list people", err)
 		return
 	}
-	hr := p.User.IsHr || p.User.IsAdmin
+	hr := p.User.IsHr
 	out := make([]PersonView, 0, len(rows))
 	for _, row := range rows {
 		v := view(row, Directory, s.today())

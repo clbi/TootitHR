@@ -294,11 +294,11 @@ func UserFrom(r *http.Request) (dbq.User, bool) {
 	return p.User, ok
 }
 
-// RequireHR returns the signed-in user if they are HR staff or an admin,
-// or writes 401 or 403.
+// RequireHR returns the signed-in user if they are HR staff, or writes 401
+// or 403. Admin alone gives no access to HR data (docs/permissions.md).
 func RequireHR(w http.ResponseWriter, r *http.Request) (Principal, bool) {
 	p, ok := Require(w, r)
-	if ok && !p.User.IsHr && !p.User.IsAdmin {
+	if ok && !p.User.IsHr {
 		httpx.WriteError(w, r, http.StatusForbidden, httpx.CodeForbidden, "only HR can do this")
 		return p, false
 	}

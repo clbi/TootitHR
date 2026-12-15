@@ -145,7 +145,7 @@ func (s *service) handleList(w http.ResponseWriter, r *http.Request) {
 		}
 		params.PersonID = uuid.NullUUID{UUID: id, Valid: true}
 	}
-	if p.User.IsHr || p.User.IsAdmin {
+	if p.User.IsHr {
 		params.SeeAll = true
 	} else {
 		me, found, err := people.Me(ctx, s.pool, p.User)
@@ -198,7 +198,7 @@ func (s *service) handlePeople(w http.ResponseWriter, r *http.Request) {
 	}
 	ctx := r.Context()
 	q := dbq.New(s.pool)
-	params := dbq.PeopleNamedParams{SeeAll: p.User.IsHr || p.User.IsAdmin, Ids: []uuid.UUID{}}
+	params := dbq.PeopleNamedParams{SeeAll: p.User.IsHr, Ids: []uuid.UUID{}}
 	me, found, err := people.Me(ctx, s.pool, p.User)
 	if err != nil {
 		s.internal(w, r, "find person", err)

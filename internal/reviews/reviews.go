@@ -164,7 +164,7 @@ type viewer struct {
 }
 
 func (s *service) viewer(r *http.Request, u dbq.User) (viewer, error) {
-	v := viewer{all: u.IsHr || u.IsAdmin, reports: []uuid.UUID{}}
+	v := viewer{all: u.IsHr, reports: []uuid.UUID{}}
 	me, found, err := people.Me(r.Context(), s.pool, u)
 	if err != nil {
 		return v, err

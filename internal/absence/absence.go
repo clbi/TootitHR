@@ -93,7 +93,7 @@ func (m *Module) Routes(r platform.Router) {
 func (m *Module) today() time.Time { return Day(m.now(), Stockholm) }
 
 // viewer is the signed-in user with what they may see: themselves, the
-// persons below them in the reporting line, or everyone (HR and admins).
+// persons below them in the reporting line, or everyone (HR).
 // It answers the same as people.Access, for many persons at once.
 type viewer struct {
 	user    dbq.User
@@ -102,7 +102,7 @@ type viewer struct {
 	reports map[uuid.UUID]bool
 }
 
-func (v viewer) all() bool { return v.user.IsHr || v.user.IsAdmin }
+func (v viewer) all() bool { return v.user.IsHr }
 
 func (v viewer) level(person uuid.UUID) people.Level {
 	switch {

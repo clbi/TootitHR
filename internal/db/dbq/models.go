@@ -117,6 +117,7 @@ type OrgUnit struct {
 	ParentID  uuid.NullUUID `json:"parentId"`
 	CreatedAt time.Time     `json:"createdAt"`
 	UpdatedAt time.Time     `json:"updatedAt"`
+	HeadID    uuid.NullUUID `json:"headId"`
 }
 
 type PasswordToken struct {
@@ -129,19 +130,33 @@ type PasswordToken struct {
 }
 
 type Person struct {
-	ID             uuid.UUID     `json:"id"`
-	UserID         uuid.NullUUID `json:"userId"`
-	Email          string        `json:"email"`
-	FirstName      string        `json:"firstName"`
-	LastName       string        `json:"lastName"`
-	Title          string        `json:"title"`
-	EmploymentType string        `json:"employmentType"`
-	OrgUnitID      uuid.NullUUID `json:"orgUnitId"`
-	ManagerID      uuid.NullUUID `json:"managerId"`
-	StartDate      pgtype.Date   `json:"startDate"`
-	EndDate        pgtype.Date   `json:"endDate"`
-	CreatedAt      time.Time     `json:"createdAt"`
-	UpdatedAt      time.Time     `json:"updatedAt"`
+	ID               uuid.UUID     `json:"id"`
+	UserID           uuid.NullUUID `json:"userId"`
+	Email            string        `json:"email"`
+	FirstName        string        `json:"firstName"`
+	LastName         string        `json:"lastName"`
+	Title            string        `json:"title"`
+	EmploymentType   string        `json:"employmentType"`
+	OrgUnitID        uuid.NullUUID `json:"orgUnitId"`
+	ManagerID        uuid.NullUUID `json:"managerId"`
+	StartDate        pgtype.Date   `json:"startDate"`
+	EndDate          pgtype.Date   `json:"endDate"`
+	CreatedAt        time.Time     `json:"createdAt"`
+	UpdatedAt        time.Time     `json:"updatedAt"`
+	WorkPhone        string        `json:"workPhone"`
+	Location         string        `json:"location"`
+	EmployeeNumber   string        `json:"employeeNumber"`
+	Company          string        `json:"company"`
+	EmergencyContact string        `json:"emergencyContact"`
+	PersonalNumber   string        `json:"personalNumber"`
+	BirthDate        pgtype.Date   `json:"birthDate"`
+	PrivateEmail     string        `json:"privateEmail"`
+	PrivatePhone     string        `json:"privatePhone"`
+	StreetAddress    string        `json:"streetAddress"`
+	PostalCode       string        `json:"postalCode"`
+	City             string        `json:"city"`
+	BankAccount      string        `json:"bankAccount"`
+	HrNotes          string        `json:"hrNotes"`
 }
 
 type Session struct {

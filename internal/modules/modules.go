@@ -4,12 +4,14 @@ package modules
 
 import (
 	"github.com/clbi/tootithr/internal/onboarding"
+	"github.com/clbi/tootithr/internal/people"
 	"github.com/clbi/tootithr/internal/platform"
 	"github.com/clbi/tootithr/internal/reports"
 )
 
 // All are the modules, in the order their routes are registered.
 var All = []platform.Module{
+	people.Register,
 	reports.Register,
 	onboarding.Register,
 }

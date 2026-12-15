@@ -320,6 +320,105 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/people": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The staff directory
+         * @description Everyone's directory fields. HR sees former staff too (status former); others see current and upcoming people only.
+         */
+        get: operations["listPeople"];
+        put?: never;
+        /** Add a person to the register (HR) */
+        post: operations["createPerson"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/people/me": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The signed-in user's own record, with every field */
+        get: operations["getMyPerson"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/people/{personId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                personId: components["parameters"]["PersonId"];
+            };
+            cookie?: never;
+        };
+        /** A person, with the fields the caller may see */
+        get: operations["getPerson"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Change a person
+         * @description HR changes every field. A person changes their own contact details (workPhone, emergencyContact and the private fields except personalNumber and birthDate); other fields answer 400.
+         */
+        patch: operations["updatePerson"];
+        trace?: never;
+    };
+    "/org-units": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Every organisation unit, for the organisation tree */
+        get: operations["listOrgUnits"];
+        put?: never;
+        /** Add an organisation unit (HR) */
+        post: operations["createOrgUnit"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/org-units/{unitId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                unitId: components["parameters"]["UnitId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Remove an organisation unit without people or sub-units (HR) */
+        delete: operations["deleteOrgUnit"];
+        options?: never;
+        head?: never;
+        /** Rename or move an organisation unit, or change its head (HR) */
+        patch: operations["updateOrgUnit"];
+        trace?: never;
+    };
     "/onboarding/templates": {
         parameters: {
             query?: never;
@@ -736,6 +835,132 @@ export interface components {
             /** Format: date */
             date: string;
         };
+        PersonList: {
+            people: components["schemas"]["Person"][];
+        };
+        /**
+         * @description permanent (tillsvidare), fixed_term (visstid), probation (provanställning), hourly (timanställd) or consultant (konsult)
+         * @enum {string}
+         */
+        EmploymentType: "permanent" | "fixed_term" | "probation" | "hourly" | "consultant";
+        /** @description A person in the register. The directory fields are always there. employment is there for the person's managers, the person and HR; private (sensitive fields) for the person and HR; hr for HR only. */
+        Person: {
+            /** Format: uuid */
+            id: string;
+            /** @description Work email */
+            email: string;
+            firstName: string;
+            lastName: string;
+            /** @description First and last name */
+            name: string;
+            title: string;
+            employmentType: components["schemas"]["EmploymentType"];
+            /** Format: uuid */
+            orgUnitId: string | null;
+            orgUnitName: string;
+            /** Format: uuid */
+            managerId: string | null;
+            managerName: string;
+            workPhone: string;
+            location: string;
+            /**
+             * @description upcoming before the start date, former after the end date
+             * @enum {string}
+             */
+            status: "current" | "upcoming" | "former";
+            /**
+             * @description What the caller may see and do with this person
+             * @enum {string}
+             */
+            access: "directory" | "manager" | "self" | "hr";
+            employment?: components["schemas"]["PersonEmployment"];
+            private?: components["schemas"]["PersonPrivate"];
+            hr?: components["schemas"]["PersonHR"];
+        };
+        PersonEmployment: {
+            employeeNumber: string;
+            /** @description The consultant's company */
+            company: string;
+            /** Format: date */
+            startDate: string | null;
+            /** Format: date */
+            endDate: string | null;
+            /** @description Name and phone number of someone to call */
+            emergencyContact: string;
+        };
+        PersonPrivate: {
+            /** @description YYYYMMDD-NNNN */
+            personalNumber: string;
+            /** Format: date */
+            birthDate: string | null;
+            privateEmail: string;
+            privatePhone: string;
+            streetAddress: string;
+            postalCode: string;
+            city: string;
+            bankAccount: string;
+        };
+        PersonHR: {
+            notes: string;
+            /** @description The person has a user account that signs in */
+            hasAccount: boolean;
+        };
+        /** @description A missing field is left as it is; an empty string clears it. A personal identity number may be given with 10 or 12 digits; it is stored as YYYYMMDD-NNNN and sets birthDate when that is not given. */
+        PersonInput: {
+            /** Format: email */
+            email?: string;
+            firstName?: string;
+            lastName?: string;
+            title?: string;
+            employmentType?: components["schemas"]["EmploymentType"];
+            /** @description A unit's id */
+            orgUnitId?: string;
+            /** @description A person's id */
+            managerId?: string;
+            /** @description YYYY-MM-DD */
+            startDate?: string;
+            /** @description YYYY-MM-DD */
+            endDate?: string;
+            workPhone?: string;
+            location?: string;
+            employeeNumber?: string;
+            company?: string;
+            emergencyContact?: string;
+            personalNumber?: string;
+            /** @description YYYY-MM-DD */
+            birthDate?: string;
+            privateEmail?: string;
+            privatePhone?: string;
+            streetAddress?: string;
+            postalCode?: string;
+            city?: string;
+            bankAccount?: string;
+            hrNotes?: string;
+        };
+        OrgUnitList: {
+            units: components["schemas"]["OrgUnit"][];
+        };
+        OrgUnit: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            /** Format: uuid */
+            parentId: string | null;
+            /**
+             * Format: uuid
+             * @description The person who leads the unit
+             */
+            headId: string | null;
+            headName: string;
+            /** @description Current people in the unit itself */
+            peopleCount: number;
+        };
+        /** @description A missing field is left as it is; an empty parentId or headId clears it. name is required on create. */
+        OrgUnitInput: {
+            name?: string;
+            parentId?: string;
+            headId?: string;
+        };
         OnboardingTemplate: {
             /** Format: uuid */
             id: string;
@@ -950,6 +1175,8 @@ export interface components {
     };
     parameters: {
         UserId: string;
+        PersonId: string;
+        UnitId: string;
         Limit: number;
     };
     requestBodies: never;
@@ -1459,6 +1686,236 @@ export interface operations {
             400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
+        };
+    };
+    listPeople: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PersonList"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+        };
+    };
+    createPerson: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PersonInput"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Person"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    getMyPerson: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Person"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    getPerson: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                personId: components["parameters"]["PersonId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Person"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    updatePerson: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                personId: components["parameters"]["PersonId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PersonInput"];
+            };
+        };
+        responses: {
+            /** @description Changed */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Person"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    listOrgUnits: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrgUnitList"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+        };
+    };
+    createOrgUnit: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OrgUnitInput"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrgUnit"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    deleteOrgUnit: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                unitId: components["parameters"]["UnitId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Removed */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    updateOrgUnit: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                unitId: components["parameters"]["UnitId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OrgUnitInput"];
+            };
+        };
+        responses: {
+            /** @description Changed */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrgUnit"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
         };
     };
     listOnboardingTemplates: {

@@ -262,6 +262,64 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/reports/headcount": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Staff statistics on a day (HR for the company, managers for their reports) */
+        get: operations["getHeadcount"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/reports/new-colleagues": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** People who started in the last 30 days or start in the next 30 */
+        get: operations["listNewColleagues"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/reports/staff-export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Staff list of a month for payroll, as Excel or CSV (HR)
+         * @description Everyone who works for the company some day of the month, with
+         *     employment type, unit, manager, start and end date and whether they
+         *     start or end during the month. CSV uses semicolons and a byte order
+         *     mark so that Excel opens it directly. Every export is written to the
+         *     audit log.
+         */
+        get: operations["exportStaff"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/absence/kinds": {
         parameters: {
             query?: never;
@@ -664,6 +722,46 @@ export interface components {
                 [key: string]: unknown;
             };
             ip: string;
+        };
+        Headcount: {
+            /** Format: date */
+            asOf: string;
+            /**
+             * @description The whole company (HR) or everyone below the caller in the reporting line
+             * @enum {string}
+             */
+            scope: "company" | "team";
+            /** @description People who work for the company on asOf */
+            total: number;
+            employees: number;
+            consultants: number;
+            byEmploymentType: components["schemas"]["ReportCount"][];
+            /** @description Largest first; key is empty for people without a unit */
+            byUnit: components["schemas"]["ReportCount"][];
+            /** @description Started in the twelve months up to asOf */
+            joined12m: number;
+            /** @description Had their last day in the twelve months before asOf */
+            left12m: number;
+            /** @description Employees (not consultants) who left in the last twelve months, as a percentage of the average number of employees */
+            turnoverPercent: number | null;
+            /** @description Start in the 30 days after asOf */
+            upcomingStarts: components["schemas"]["StaffChange"][];
+            /** @description Have their last day within 30 days from asOf */
+            upcomingEnds: components["schemas"]["StaffChange"][];
+        };
+        ReportCount: {
+            key: string;
+            label: string;
+            count: number;
+        };
+        StaffChange: {
+            /** Format: uuid */
+            personId: string;
+            name: string;
+            title: string;
+            unit: string;
+            /** Format: date */
+            date: string;
         };
         /** @enum {string} */
         AbsenceKindCode: "vacation" | "sick" | "vab" | "parental" | "leave" | "other";
@@ -1256,6 +1354,85 @@ export interface operations {
                     "application/json": components["schemas"]["AuditLog"];
                 };
             };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    getHeadcount: {
+        parameters: {
+            query?: {
+                /** @description The day, YYYY-MM-DD; today in Stockholm by default */
+                date?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Headcount"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    listNewColleagues: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        people: components["schemas"]["StaffChange"][];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+        };
+    };
+    exportStaff: {
+        parameters: {
+            query?: {
+                /** @description YYYY-MM; the current month by default */
+                month?: string;
+                format?: "xlsx" | "csv";
+                /** @description Include consultants (they are left out by default) */
+                consultants?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The file */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": string;
+                    "text/csv": string;
+                };
+            };
+            400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
         };

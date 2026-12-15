@@ -2,9 +2,10 @@
  * The routes of the HR modules. A module adds its pages here, as children
  * of the signed-in layout, and its menu entries in nav.ts.
  */
-import type { AnyRoute } from '@tanstack/react-router'
+import { createRoute, type AnyRoute } from '@tanstack/react-router'
+import { ReportsPage } from './reports/ReportsPage.tsx'
 
 export function moduleRoutes(layout: AnyRoute): AnyRoute[] {
-  void layout
-  return []
+  const page = (path: string, component: () => React.ReactNode) => createRoute({ getParentRoute: () => layout, path, component })
+  return [page('/reports', ReportsPage)]
 }

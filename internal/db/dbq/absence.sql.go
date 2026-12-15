@@ -266,7 +266,7 @@ func (q *Queries) ListAbsences(ctx context.Context, arg ListAbsencesParams) ([]L
 }
 
 const managerOf = `-- name: ManagerOf :one
-SELECT m.id, m.user_id, m.email, m.first_name, m.last_name, m.title, m.employment_type, m.org_unit_id, m.manager_id, m.start_date, m.end_date, m.created_at, m.updated_at FROM people p JOIN people m ON m.id = p.manager_id WHERE p.id = $1
+SELECT m.id, m.user_id, m.email, m.first_name, m.last_name, m.title, m.employment_type, m.org_unit_id, m.manager_id, m.start_date, m.end_date, m.created_at, m.updated_at, m.work_phone, m.location, m.employee_number, m.company, m.emergency_contact, m.personal_number, m.birth_date, m.private_email, m.private_phone, m.street_address, m.postal_code, m.city, m.bank_account, m.hr_notes FROM people p JOIN people m ON m.id = p.manager_id WHERE p.id = $1
 `
 
 // A person's manager, for notifications.
@@ -287,6 +287,20 @@ func (q *Queries) ManagerOf(ctx context.Context, personID uuid.UUID) (Person, er
 		&i.EndDate,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.WorkPhone,
+		&i.Location,
+		&i.EmployeeNumber,
+		&i.Company,
+		&i.EmergencyContact,
+		&i.PersonalNumber,
+		&i.BirthDate,
+		&i.PrivateEmail,
+		&i.PrivatePhone,
+		&i.StreetAddress,
+		&i.PostalCode,
+		&i.City,
+		&i.BankAccount,
+		&i.HrNotes,
 	)
 	return i, err
 }

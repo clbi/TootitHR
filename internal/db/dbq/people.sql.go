@@ -14,7 +14,7 @@ import (
 
 const getPerson = `-- name: GetPerson :one
 
-SELECT id, user_id, email, first_name, last_name, title, employment_type, org_unit_id, manager_id, start_date, end_date, created_at, updated_at FROM people WHERE id = $1
+SELECT id, user_id, email, first_name, last_name, title, employment_type, org_unit_id, manager_id, start_date, end_date, created_at, updated_at, work_phone, location, employee_number, company, emergency_contact, personal_number, birth_date, private_email, private_phone, street_address, postal_code, city, bank_account, hr_notes FROM people WHERE id = $1
 `
 
 // The core of the person register (internal/people).
@@ -35,6 +35,20 @@ func (q *Queries) GetPerson(ctx context.Context, id uuid.UUID) (Person, error) {
 		&i.EndDate,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.WorkPhone,
+		&i.Location,
+		&i.EmployeeNumber,
+		&i.Company,
+		&i.EmergencyContact,
+		&i.PersonalNumber,
+		&i.BirthDate,
+		&i.PrivateEmail,
+		&i.PrivatePhone,
+		&i.StreetAddress,
+		&i.PostalCode,
+		&i.City,
+		&i.BankAccount,
+		&i.HrNotes,
 	)
 	return i, err
 }
@@ -42,7 +56,7 @@ func (q *Queries) GetPerson(ctx context.Context, id uuid.UUID) (Person, error) {
 const insertPerson = `-- name: InsertPerson :one
 INSERT INTO people (email, first_name, last_name, title, employment_type, org_unit_id, manager_id, start_date, end_date)
 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
-RETURNING id, user_id, email, first_name, last_name, title, employment_type, org_unit_id, manager_id, start_date, end_date, created_at, updated_at
+RETURNING id, user_id, email, first_name, last_name, title, employment_type, org_unit_id, manager_id, start_date, end_date, created_at, updated_at, work_phone, location, employee_number, company, emergency_contact, personal_number, birth_date, private_email, private_phone, street_address, postal_code, city, bank_account, hr_notes
 `
 
 type InsertPersonParams struct {
@@ -84,6 +98,20 @@ func (q *Queries) InsertPerson(ctx context.Context, arg InsertPersonParams) (Per
 		&i.EndDate,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.WorkPhone,
+		&i.Location,
+		&i.EmployeeNumber,
+		&i.Company,
+		&i.EmergencyContact,
+		&i.PersonalNumber,
+		&i.BirthDate,
+		&i.PrivateEmail,
+		&i.PrivatePhone,
+		&i.StreetAddress,
+		&i.PostalCode,
+		&i.City,
+		&i.BankAccount,
+		&i.HrNotes,
 	)
 	return i, err
 }
@@ -126,7 +154,7 @@ func (q *Queries) LinkPersonToUser(ctx context.Context, arg LinkPersonToUserPara
 }
 
 const personForUser = `-- name: PersonForUser :one
-SELECT id, user_id, email, first_name, last_name, title, employment_type, org_unit_id, manager_id, start_date, end_date, created_at, updated_at FROM people
+SELECT id, user_id, email, first_name, last_name, title, employment_type, org_unit_id, manager_id, start_date, end_date, created_at, updated_at, work_phone, location, employee_number, company, emergency_contact, personal_number, birth_date, private_email, private_phone, street_address, postal_code, city, bank_account, hr_notes FROM people
 WHERE user_id = $1 OR (user_id IS NULL AND lower(email) = lower($2::text))
 ORDER BY user_id IS NULL
 LIMIT 1
@@ -155,6 +183,20 @@ func (q *Queries) PersonForUser(ctx context.Context, arg PersonForUserParams) (P
 		&i.EndDate,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.WorkPhone,
+		&i.Location,
+		&i.EmployeeNumber,
+		&i.Company,
+		&i.EmergencyContact,
+		&i.PersonalNumber,
+		&i.BirthDate,
+		&i.PrivateEmail,
+		&i.PrivatePhone,
+		&i.StreetAddress,
+		&i.PostalCode,
+		&i.City,
+		&i.BankAccount,
+		&i.HrNotes,
 	)
 	return i, err
 }

@@ -1,10 +1,9 @@
-# Proxmox (alternative to Fly.io)
+# Proxmox (production)
 
 TootitHR on a Proxmox VE 9.1+ host as two containers, reached through a Caddy
 that already runs there, at `https://hr.tootit.se`, updating itself from
 `main`. The setup follows ProWiki's (`clbi/ProWiki`, `docs/proxmox.md`,
 "OCI-image direkt som LXC"). Files are in [`deploy/proxmox/`](../../deploy/proxmox/).
-Not yet tried on the real host.
 
 | Container | What | Start size |
 |---|---|---|
@@ -31,13 +30,13 @@ OCI application containers are a technology preview in Proxmox VE 9.1.
 Both containers get fixed MAC addresses (in `oci.conf` and the `pct
 create` below). Add DHCP reservations for them in the router, or use
 static addresses (`IP=` and `GATEWAY=` in `oci.conf`, `ip=` in `pct
-create`). The examples use `192.168.1.50` for `tootithr` and `192.168.1.51`
+create`). The examples use `192.168.1.60` for `tootithr` and `192.168.1.61`
 for `tootithr-db`.
 
 | Container | MAC |
 |---|---|
-| tootithr | `BC:24:11:F1:D0:01` |
-| tootithr-db | `BC:24:11:F1:D0:02` |
+| tootithr | `BC:24:11:7E:48:01` |
+| tootithr-db | `BC:24:11:7E:48:02` |
 
 ## 2. Database container
 
@@ -54,13 +53,13 @@ pveam download local debian-13-standard_13.1-2_amd64.tar.zst   # that name
 pct create 222 local:vztmpl/debian-13-standard_13.1-2_amd64.tar.zst \
   --hostname tootithr-db --cores 1 --memory 512 --swap 512 \
   --rootfs local-lvm:4 \
-  --net0 name=eth0,bridge=vmbr0,ip=dhcp,hwaddr=BC:24:11:F1:D0:02 \
+  --net0 name=eth0,bridge=vmbr0,ip=dhcp,hwaddr=BC:24:11:7E:48:02 \
   --unprivileged 1 --features nesting=1 --onboot 1 --startup order=1
 pct start 222
 
 curl -fsSLO https://raw.githubusercontent.com/clbi/TootitHR/main/deploy/proxmox/tootithr-db-setup.sh
 pct push 222 tootithr-db-setup.sh /root/tootithr-db-setup.sh
-pct exec 222 -- bash /root/tootithr-db-setup.sh 192.168.1.50    # the tootithr address
+pct exec 222 -- bash /root/tootithr-db-setup.sh 192.168.1.60    # the tootithr address
 ```
 
 The script installs Postgres and unattended security upgrades, creates
@@ -74,8 +73,8 @@ starts degraded.
 `rootfs` must be on storage that supports snapshots (`local-lvm` or ZFS),
 because every update snapshots this container first.
 
-The sizes fit a small demo. Images, fonts and version history live in
-Postgres, so the disk is what grows: `pct resize 222 rootfs +4G` adds
+The sizes fit about 200 people to start with. Documents live in Postgres,
+so the disk is what grows: `pct resize 222 rootfs +4G` adds
 space without downtime, and `pct set 222 --memory 1024` (or
 `MEMORY_MB` in `oci.conf` for TootitHR) gives more memory.
 
@@ -108,7 +107,7 @@ and `/etc/tootithr/tootithr.env`:
 | `TOOTITHR_BACKUP_PASSPHRASE` | 16+ characters; keep a copy in a password manager |
 | `TOOTITHR_SECRET_KEY` | A long random string (`openssl rand -base64 32`); encrypts passwords and keys saved under Settings in the app. Keep a copy: if it changes, those must be entered again |
 
-Everything else (email, backups, the AI assistant, sign-in providers) can
+Everything else (email, backups, sign-in providers such as Entra ID) can
 be set by an admin under Settings in the app. A variable you also set here
 wins and locks that setting in the app.
 
@@ -190,5 +189,3 @@ relying on it.
 - **`did not answer /readyz`**: open CT 221's console. Usually the
   database URL, or `pg_hba.conf` does not allow TootitHR's address (run
   `tootithr-db-setup.sh` again with the right address).
-- **Live editing does not connect**: the proxy in front must pass
-  websockets and keep the `Host` header; Caddy does both by default.

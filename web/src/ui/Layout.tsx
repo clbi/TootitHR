@@ -21,12 +21,12 @@ function NavLinks({ items, me, label }: { items: NavItem[]; me: Me; label: strin
   return (
     <nav className="space-y-0.5 px-2 py-2" aria-label={label}>
       {label !== 'Huvudmeny' && <p className="px-2.5 py-1 text-xs font-medium uppercase tracking-wide text-slate-400">{label}</p>}
-      {visible.map(({ label, icon: Icon, to }) => (
+      {visible.map(({ label, icon: Icon, to, exact }) => (
         <Link
           key={to}
           to={to}
           className="flex items-center gap-2.5 rounded-md px-2.5 py-1.5 text-sm text-slate-700 hover:bg-slate-100"
-          activeOptions={{ exact: to === '/' }}
+          activeOptions={{ exact: exact ?? to === '/' }}
           activeProps={{ className: 'bg-brand-50 text-brand-700 font-medium' }}
         >
           <Icon className="size-4" aria-hidden />

@@ -5,6 +5,9 @@
  */
 import { createRoute } from '@tanstack/react-router'
 import type { layoutRoute } from './router.tsx'
+import { Approvals } from './absence/Approvals.tsx'
+import { Calendar } from './absence/Calendar.tsx'
+import { MyAbsence } from './absence/MyAbsence.tsx'
 import { Documents } from './documents/Documents.tsx'
 import { Directory } from './people/Directory.tsx'
 import { ImportPeople } from './people/Import.tsx'
@@ -28,6 +31,10 @@ export function moduleRoutes(layout: typeof layoutRoute) {
     page('/people/$personId', PersonPage),
     page('/profile', MyProfile),
     page('/organisation', Organisation),
+    // Absence and leave (track 2).
+    page('/absence', MyAbsence),
+    page('/absence/calendar', Calendar),
+    page('/absence/approvals', Approvals),
     // On- and offboarding (track 3).
     page('/onboarding', Checklists),
     page('/onboarding/my-tasks', MyTasks),

@@ -3,7 +3,7 @@
  * from people who cannot use it (for example HR-only pages).
  */
 import type { LucideIcon } from 'lucide-react'
-import { ChartColumn, FileText, Home, ListChecks, MessagesSquare, Network, UserPlus, UserRound, Users } from 'lucide-react'
+import { CalendarCheck, CalendarDays, ChartColumn, FileText, Home, ListChecks, MessagesSquare, Network, Plane, UserPlus, UserRound, Users } from 'lucide-react'
 import type { Me } from './lib/api.ts'
 
 export type NavItem = {
@@ -13,6 +13,8 @@ export type NavItem = {
   /** Menu group: main (default), hr (HR staff) or admin. */
   group?: 'main' | 'hr' | 'admin'
   show?: (me: Me) => boolean
+  /** Active only on this exact path, not on the pages below it. */
+  exact?: boolean
 }
 
 /** HR staff. Admin alone gives no access to HR data. */
@@ -23,6 +25,9 @@ export const navItems: NavItem[] = [
   { label: 'Min profil', icon: UserRound, to: '/profile' },
   { label: 'Personal', icon: Users, to: '/people' },
   { label: 'Organisation', icon: Network, to: '/organisation' },
+  { label: 'Min frånvaro', icon: Plane, to: '/absence', exact: true },
+  { label: 'Frånvarokalender', icon: CalendarDays, to: '/absence/calendar' },
+  { label: 'Attestera ledighet', icon: CalendarCheck, to: '/absence/approvals' },
   { label: 'Mina uppgifter', icon: ListChecks, to: '/onboarding/my-tasks' },
   { label: 'On- och offboarding', icon: UserPlus, to: '/onboarding' },
   { label: 'Dokument', icon: FileText, to: '/documents' },

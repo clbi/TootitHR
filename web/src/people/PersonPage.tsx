@@ -2,6 +2,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Link, useNavigate, useParams } from '@tanstack/react-router'
 import { Lock, Pencil } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
+import { PersonAbsence } from '../absence/PersonAbsence.tsx'
 import { throwIfError } from '../api/client.ts'
 import { PersonDocuments } from '../documents/Documents.tsx'
 import { PersonReviews } from '../reviews/Reviews.tsx'
@@ -177,6 +178,8 @@ function PersonDetails({ person: p }: { person: Person }) {
         )}
 
         <Reports person={p} />
+
+        {p.access !== 'directory' && <PersonAbsence personId={p.id} editable={p.access === 'hr'} />}
       </div>
 
       {p.access !== 'directory' && <PersonDocuments personId={p.id} />}
